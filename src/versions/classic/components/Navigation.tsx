@@ -1,5 +1,5 @@
 import { Link } from "react-scroll";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 export function Navigation() {
   const { t } = useLanguage();
