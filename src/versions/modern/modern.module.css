@@ -1,0 +1,40 @@
+.page {
+  min-height: 100vh;
+  margin: 0;
+  padding: 4rem 1.5rem;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: CanvasText;
+  background: Canvas;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+}
+
+.role {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.tagline {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.links a {
+  color: inherit;
+}
