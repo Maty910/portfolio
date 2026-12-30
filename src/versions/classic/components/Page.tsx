@@ -24,7 +24,7 @@ import {
   SiTypescript,
 } from "react-icons/si";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 import { useTypewriter } from "../hooks/useTypewriter";
 import type { Section } from "../types";
 
