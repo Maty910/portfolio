@@ -1,6 +1,6 @@
 import { Moon, Sun } from "lucide-react";
 import React, { useEffect, useRef } from "react";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 type Theme = "light" | "dark";
 
