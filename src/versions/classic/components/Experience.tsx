@@ -1,7 +1,7 @@
 import { Briefcase, Building2, Calendar, ExternalLink, MapPin } from "lucide-react";
 import React from "react";
-import { useLanguage } from "../hooks/useLanguage";
-import { computeDuration, type DurationLabels } from "../utils/duration";
+import { useLanguage } from "../../../features/i18n";
+import { computeDuration, type DurationLabels } from "../../../application/duration";
 
 interface ExperienceProps {
   onModalChange?: (isOpen: boolean) => void;
