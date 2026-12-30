@@ -2,7 +2,7 @@ import { Briefcase, FolderGit, Globe, GraduationCap, Languages, Moon, Sun } from
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiDownload, FiHome, FiMail, FiTool } from "react-icons/fi";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 import { useTheme } from "../hooks/useTheme";
 import type { Section, SetActive } from "../types";
 
