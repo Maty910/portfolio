@@ -1,37 +1,110 @@
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react-swc";
-import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, lazyPlugins } from "vite-plus";
 
-// https://vite.dev/config/
+// https://viteplus.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  esbuild: {
-    drop: ["console", "debugger"],
-  },
+  plugins: lazyPlugins(() => [react(), tailwindcss()]),
   build: {
-    // Code splitting mejorado
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          "mui-vendor": ["@mui/material", "@mui/icons-material"],
-          "react-icons": ["react-icons"],
+        // Drop console/debugger in production (replaces esbuild.drop)
+        minify: {
+          compress: { dropConsole: true, dropDebugger: true },
+        },
+        // Manual vendor chunks (replaces object-form manualChunks)
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-icons",
+              test: /node_modules[\\/]react-icons/,
+              priority: 3,
+            },
+            {
+              name: "mui-vendor",
+              test: /node_modules[\\/]@mui[\\/](material|icons-material)/,
+              priority: 2,
+            },
+            {
+              name: "react-vendor",
+              test: /node_modules[\\/](react|react-dom)[\\/]/,
+              priority: 1,
+            },
+          ],
         },
       },
     },
-    // Chunk size warnings
     chunkSizeWarningLimit: 1000,
-    // Source maps solo en desarrollo
+    // Source maps disabled in production
     sourcemap: false,
-    // Optimización de assets
-    assetsInlineLimit: 4096, // 4kb - inline assets pequeños
+    // Inline assets smaller than 4kb
+    assetsInlineLimit: 4096,
   },
-  // Optimización de servidor dev
   server: {
     open: true,
   },
-  // Optimización de preview
   preview: {
     port: 4173,
+  },
+  fmt: {
+    semi: true,
+    trailingComma: "es5",
+    singleQuote: false,
+    printWidth: 100,
+    tabWidth: 2,
+    useTabs: false,
+    arrowParens: "always",
+    endOfLine: "lf",
+    bracketSpacing: true,
+    ignorePatterns: [
+      "dist",
+      "build",
+      ".vite",
+      ".vercel",
+      "coverage",
+      "pnpm-lock.yaml",
+      // TODO(integrator): legacy files not yet formatted with Oxfmt. Run `vp fmt`
+      // once all parallel workstreams are merged, then delete these entries.
+      "src/components/Home.tsx",
+      "src/components/Navbar.tsx",
+      "src/components/ProjectCardSkeleton.tsx",
+      "src/hooks/useCopyToClipboard.ts",
+      "src/hooks/useReveal.tsx",
+      "src/hooks/useTilt.tsx",
+      "src/hooks/useTypewriter.ts",
+      "src/main.tsx",
+      "src/types/view-transitions.d.ts",
+      "src/utils/addTilt.tsx",
+      "src/utils/duration.ts",
+    ],
+  },
+  lint: {
+    plugins: ["oxc", "typescript", "react"],
+    categories: {
+      correctness: "error",
+    },
+    env: {
+      browser: true,
+      es2022: true,
+    },
+    ignorePatterns: ["dist", "build", "node_modules", "coverage", ".vercel", ".vite"],
+    rules: {
+      "react/rules-of-hooks": "error",
+      "react/exhaustive-deps": "warn",
+      "react/only-export-components": ["warn", { allowConstantExport: true }],
+      // New rules with no ESLint equivalent in the old setup; kept visible as warnings
+      "react/purity": "warn",
+      "react/set-state-in-effect": "warn",
+      "typescript/no-floating-promises": "warn",
+      "typescript/no-redundant-type-constituents": "warn",
+    },
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+  },
+  test: {
+    environment: "jsdom",
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
   },
 });
