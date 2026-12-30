@@ -9,10 +9,9 @@ import { Navbar } from "./components/Navbar";
 import { Page } from "./components/Page";
 import { Projects } from "./components/Projects";
 import { Skills } from "./components/Skills";
-import { LanguageProvider } from "./context/LanguageContext";
 import type { Section } from "./types";
 
-function App() {
+export function ClassicApp() {
   const [activeSection, setActiveSection] = useState<Section>("home");
 
   // Observar qué sección está visible para actualizar la navbar
@@ -46,7 +45,7 @@ function App() {
   }, []);
 
   return (
-    <LanguageProvider>
+    <>
       {/* Pasamos activeSection a Page */}
       <Intro onFinish={() => {}} />
       <Page activeSection={activeSection}>
@@ -61,8 +60,6 @@ function App() {
         </main>
         <Footer />
       </Page>
-    </LanguageProvider>
+    </>
   );
 }
-
-export default App;
