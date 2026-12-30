@@ -1,12 +1,29 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { LanguageProvider, useLanguage } from "./features/i18n";
+import { VersionRoot, type VersionLoaders } from "./features/version-switch";
 
-import './index.css'
+// Stable module-level loaders: each version (and its CSS/vendors) is a lazy chunk.
+const loaders: VersionLoaders = {
+  "2027": () => import("./versions/modern"),
+  "2026": () => import("./versions/classic"),
+};
 
-import App from './App.tsx'
+function Root() {
+  const { t } = useLanguage();
 
-createRoot(document.getElementById('root')!).render(
+  return (
+    <VersionRoot
+      loaders={loaders}
+      labels={{ toClassic: t("versionSwitch.toClassic"), toModern: t("versionSwitch.toModern") }}
+    />
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
-  </StrictMode>,
-)
+    <LanguageProvider>
+      <Root />
+    </LanguageProvider>
+  </StrictMode>
+);
