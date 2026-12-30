@@ -1,6 +1,6 @@
 import { ArrowUpRight, Check, Copy, Github, Linkedin, MessageSquare, Send } from "lucide-react";
 import { useState } from "react";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 export function Contact() {
   const { t } = useLanguage();
