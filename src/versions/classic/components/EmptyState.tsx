@@ -1,6 +1,6 @@
 import { FolderOpen, GitBranch } from "lucide-react";
 import React from "react";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 interface EmptyStateProps {
   title: string;
