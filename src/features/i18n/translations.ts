@@ -285,6 +285,10 @@ const en: Translations = {
     dark: "Dark",
     toggle: "Toggle theme",
   },
+  versionSwitch: {
+    toClassic: "View 2026 version",
+    toModern: "View 2027 version",
+  },
   footer: { copyRight: "All rights reserved." },
   emptyState: {
     errorTitle: "Oops! Something went wrong",
@@ -580,6 +584,10 @@ const es: Translations = {
     light: "Claro",
     dark: "Oscuro",
     toggle: "Cambiar tema",
+  },
+  versionSwitch: {
+    toClassic: "Ver versión 2026",
+    toModern: "Ver versión 2027",
   },
   footer: { copyRight: "Todos los derechos reservados." },
   emptyState: {
