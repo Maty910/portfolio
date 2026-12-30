@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Code2, ExternalLink, Github, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 import type { Project } from "../types";
 
 type Props = {
