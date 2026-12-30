@@ -1,6 +1,6 @@
 import { Code2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 interface IntroProps {
   onFinish: () => void;
