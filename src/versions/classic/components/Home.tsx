@@ -9,7 +9,7 @@ import {
   SiTailwindcss,
   SiTypescript,
 } from "react-icons/si";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 import type { Section } from "../types";
 
 interface HomeProps {
