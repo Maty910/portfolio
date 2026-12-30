@@ -1,7 +1,7 @@
 // src/context/LanguageContext.tsx
 import React, { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import translations from "../i18n";
-import type { Translations } from "../i18n/types";
+import translations from "./translations";
+import type { Translations } from "./types";
 
 type Lang = "en" | "es";
 type LangContext = {
