@@ -1,7 +1,7 @@
 import { ArrowRight, ExternalLink, FolderOpen, Github } from "lucide-react";
 import React, { useState } from "react";
 import projectsStaticData from "../data/projectsData";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 import type { Project } from "../types";
 import { ProjectModal } from "./ProjectModal";
 
