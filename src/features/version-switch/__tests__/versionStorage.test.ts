@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { createVersionStore, STORAGE_KEY } from "../versionStorage";
 
 function fakeStorage(opts: { throwOnGet?: boolean; throwOnSet?: boolean } = {}) {
