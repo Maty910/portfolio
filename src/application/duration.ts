@@ -13,7 +13,7 @@
  * - >= 12 months -> formatted in years (1 year, 2 years, ...)
  * - < 12 months -> formatted in months (1 month, 2 months, ...)
  */
-import type { Translations } from "../i18n/types";
+import type { Locale } from "../domain";
 
 const MONTH_MAP: Record<string, number> = {
   Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
@@ -31,12 +31,17 @@ function parseMonthYear(input: string): Date | null {
   return new Date(year, monthIndex, 1);
 }
 
-export type DurationLabels = Translations["experience"]["duration"];
+export interface DurationLabels {
+  readonly month: string;
+  readonly months: string;
+  readonly year: string;
+  readonly years: string;
+}
 
 export function computeDuration(
   startDate: string,
   endDate: string,
-  lang: "en" | "es",
+  lang: Locale,
   labels: DurationLabels,
 ): string {
   const start = parseMonthYear(startDate);
