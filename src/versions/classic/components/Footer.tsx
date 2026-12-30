@@ -1,4 +1,4 @@
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 export function Footer() {
   const { t } = useLanguage();
