@@ -182,6 +182,10 @@ export interface Translations {
     dark: string;
     toggle: string;
   };
+  versionSwitch: {
+    toClassic: string;
+    toModern: string;
+  };
   footer: {
     copyRight: string;
   };
