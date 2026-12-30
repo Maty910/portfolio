@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLanguage } from "../hooks/useLanguage";
+import { useLanguage } from "../../../features/i18n";
 
 interface EducationProps {
   onModalChange?: (isOpen: boolean) => void;
