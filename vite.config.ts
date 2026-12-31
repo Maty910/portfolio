@@ -76,30 +76,7 @@ export default defineConfig({
     arrowParens: "always",
     endOfLine: "lf",
     bracketSpacing: true,
-    ignorePatterns: [
-      "dist",
-      "build",
-      ".vite",
-      ".vercel",
-      "coverage",
-      "pnpm-lock.yaml",
-      // TODO(integrator): legacy files not yet formatted with Oxfmt. Run `vp fmt`
-      // once all parallel workstreams are merged, then delete these entries.
-      // (content/projects.ts and features/version-switch were already unformatted on the
-      // integration branch.)
-      "src/application/duration.ts",
-      "src/versions/classic/components/Home.tsx",
-      "src/versions/classic/components/Navbar.tsx",
-      "src/versions/classic/components/ProjectCardSkeleton.tsx",
-      "src/versions/classic/hooks/useCopyToClipboard.ts",
-      "src/versions/classic/hooks/useReveal.tsx",
-      "src/versions/classic/hooks/useTilt.tsx",
-      "src/versions/classic/hooks/useTypewriter.ts",
-      "src/versions/classic/utils/addTilt.tsx",
-      "src/types/view-transitions.d.ts",
-      "src/content/projects.ts",
-      "src/features/version-switch",
-    ],
+    ignorePatterns: ["dist", "build", ".vite", ".vercel", "coverage", "pnpm-lock.yaml"],
   },
   lint: {
     plugins: ["oxc", "typescript", "react"],
