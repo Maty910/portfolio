@@ -1,8 +1,8 @@
-import React from 'react';
+import React from "react";
 
 export const ProjectCardSkeleton: React.FC = () => {
   return (
-    <article 
+    <article
       className="relative flex flex-col rounded-xl overflow-hidden
                  bg-text-primary/5 border border-text-primary/10"
       aria-hidden="true"
@@ -17,7 +17,7 @@ export const ProjectCardSkeleton: React.FC = () => {
         <div className="flex justify-between items-start gap-4">
           {/* Skeleton Título */}
           <div className="h-6 bg-text-primary/10 rounded-md w-2/3 animate-pulse" />
-          
+
           {/* Skeleton Links */}
           <div className="flex gap-2 shrink-0">
             <div className="w-7 h-7 bg-text-primary/10 rounded-lg animate-pulse" />
