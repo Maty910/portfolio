@@ -1,6 +1,7 @@
 import { Code2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 
 interface IntroProps {
   onFinish: () => void;
@@ -8,6 +9,7 @@ interface IntroProps {
 
 export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
   const { t } = useLanguage();
+  const { profile } = useContent();
   const [count, setCount] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
 
@@ -94,8 +96,8 @@ export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
               <span
                 className={`block animate-slide-up-reveal delay-300 ${isExiting ? "translate-y-[100%]" : ""}`}
               >
-                {t("intro.name").split(" ")[0]}{" "}
-                <span className="text-primary">{t("intro.name").split(" ")[1]}</span>
+                {profile.name.split(" ")[0]}{" "}
+                <span className="text-primary">{profile.name.split(" ")[1]}</span>
               </span>
             </span>
           </h1>
@@ -103,7 +105,7 @@ export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
           <div className="flex items-center gap-2 justify-center text-text-secondary text-xs font-mono tracking-[0.2em] uppercase">
             <Code2 size={14} className="text-primary animate-pulse" />
             <span className="opacity-0 animate-[fade-in_0.5s_ease-out_0.5s_forwards]">
-              {t("intro.role")}
+              {profile.role}
             </span>
           </div>
         </div>
