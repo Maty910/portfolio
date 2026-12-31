@@ -88,3 +88,23 @@ export function progressOf(scene: SceneState, index: number): number {
   if (index === scene.to) return scene.tTo;
   return index < scene.from ? 1 : 0;
 }
+
+/**
+ * Index of the section the reader is "in": the last one whose top is above a probe line a bit
+ * above the viewport middle (default 40 % down). Unlike the scene blend this treats short
+ * sections fairly: a section is current from the moment its heading is comfortably on screen.
+ * `sections` must be sorted by `top`. Returns -1 before the first section.
+ */
+export function activeSectionIndex(
+  sections: readonly SectionMetrics[],
+  scrollY: number,
+  vh: number,
+  probe = 0.4
+): number {
+  const line = scrollY + vh * probe;
+  let index = -1;
+  for (let i = 0; i < sections.length; i += 1) {
+    if (sections[i].top <= line) index = i;
+  }
+  return index;
+}
