@@ -17,17 +17,23 @@ function afterFirstPaint(): Promise<void> {
     requestAnimationFrame(() => {
       const idle = (window as Window & { requestIdleCallback?: typeof requestIdleCallback })
         .requestIdleCallback;
-      if (idle) idle(() => resolve(), { timeout: 250 });
+      if (idle) idle(() => resolve(), { timeout: 60 });
       else window.setTimeout(resolve, 0);
     });
   });
 }
 
+/** The weave mask reads the name's glyphs, so wait for the display font, but only briefly. */
+const FONT_WAIT_MS = 350;
+
 function fontsReady(): Promise<void> {
   const ready = document.fonts ? document.fonts.ready.then(() => undefined) : Promise.resolve();
-  const cap = new Promise<void>((resolve) => window.setTimeout(resolve, 700));
+  const cap = new Promise<void>((resolve) => window.setTimeout(resolve, FONT_WAIT_MS));
   return Promise.race([ready, cap]);
 }
+
+/** Hard stop: whatever goes wrong (slow chunk, stalled GPU), the page is never held back longer. */
+const INTRO_FAILSAFE_MS = 2600;
 
 /**
  * The single fixed canvas behind the whole page. Loads the WebGL engine as its own chunk after
@@ -55,6 +61,16 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
+    const failsafe = window.setTimeout(() => {
+      const { intro } = store.get();
+      if (intro === "pending") store.set({ intro: "done" });
+      else if (intro === "playing" || intro === "handoff") handleRef.current?.skipIntro();
+    }, INTRO_FAILSAFE_MS);
+
+    // Fetch the WebGL chunk while the first frame paints; only the mount waits for the paint.
+    const modules = Promise.all([import("./gl/renderer"), import("./gl/textMask")]);
+    void modules.catch(() => undefined); // a failed chunk is handled where it is awaited
+
     void (async () => {
       await afterFirstPaint();
       if (cancelled) return;
@@ -67,10 +83,7 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
         store.set({ gl: "off", intro: "done" });
         return;
       }
-      const [{ mountThreads }, { readMaskLines }] = await Promise.all([
-        import("./gl/renderer"),
-        import("./gl/textMask"),
-      ]);
+      const [{ mountThreads }, { readMaskLines }] = await modules;
       await fontsReady();
       if (cancelled) return;
       const playIntro = store.get().intro === "pending";
@@ -94,6 +107,7 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(failsafe);
       perfCleanup.current?.();
       perfCleanup.current = null;
       handleRef.current?.destroy();
@@ -118,7 +132,10 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
   useEffect(() => {
     const skip = (): void => {
       const { intro } = store.get();
-      if (intro === "pending") store.set({ intro: "done" });
+      if (intro === "pending") {
+        store.set({ intro: "done" });
+        markIntroPlayed();
+      }
       handleRef.current?.skipIntro();
     };
     const keys = (event: KeyboardEvent): void => {
@@ -127,12 +144,14 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
     };
     window.addEventListener("pointerdown", skip, { passive: true });
     window.addEventListener("wheel", skip, { passive: true });
+    window.addEventListener("scroll", skip, { passive: true });
     window.addEventListener("keydown", keys);
     window.addEventListener(SKIP_INTRO_EVENT, skip);
     return () => {
       window.removeEventListener(SKIP_INTRO_EVENT, skip);
       window.removeEventListener("pointerdown", skip);
       window.removeEventListener("wheel", skip);
+      window.removeEventListener("scroll", skip);
       window.removeEventListener("keydown", keys);
     };
   }, [store]);
