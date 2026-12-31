@@ -62,7 +62,7 @@ export function loomGeometry(vp: Viewport): LoomGeometry {
   const gutter = clamp(0.6 * REM + 0.03 * w, 1.25 * REM, 4.5 * REM);
   const contentW = Math.min(w - gutter * 2, MAX_CONTENT);
   const x0 = (w - contentW) / 2;
-  const panelW = clamp(w * 0.4, 30 * REM, 44 * REM);
+  const panelW = clamp(w * 0.42, 31 * REM, 46 * REM);
   const panelX = x0 + contentW - panelW;
   const colW = panelW / WARP_COUNT;
   const warpX = Array.from({ length: WARP_COUNT }, (_, i) => panelX + i * colW + WARP_INSET);
@@ -98,7 +98,7 @@ export const educationSkillsLayout: ThreadLayout = (t, vp): Skeleton => {
     return buildLane(a, b, (u) => ({
       x: lerp(bundle, rest, e) + Math.sin(u * Math.PI * 2 + k * 1.3) * 7 * settled,
       y: lerp(-0.05, 1.05, u) * h,
-      hw: g.beside ? 5 : 3.5,
+      hw: g.beside ? 7 : 4.5,
       // The AI agents column is the newest thread: a little brighter.
       glow: k === WARP_COUNT - 1 ? 1.3 : 1,
     }));
@@ -106,21 +106,22 @@ export const educationSkillsLayout: ThreadLayout = (t, vp): Skeleton => {
 
   const weft = Array.from({ length: WARP_COUNT }, (_, j) => {
     const [a, b] = ranges[WARP_COUNT + j];
-    const offset = (j - (WARP_COUNT - 1) / 2) * lerp(1.5, 9, e);
+    const offset = (j - (WARP_COUNT - 1) / 2) * lerp(1.5, 16, e);
     // The cable rises into the reading line from below as the section arrives.
     const y = lerp(h * (READING_LINE + 0.16), g.weftY, e) + offset;
     return buildLane(a, b, (u) => ({
       x: lerp(-0.05, 1.05, u) * w,
       y: y + Math.sin(u * Math.PI * 3 + j * 1.1) * 3 * settled,
-      hw: g.beside ? 4.5 : 3,
-      glow: 1.1,
+      // Wide and dim on purpose: 48 threads packed into a hairline would burn through the text.
+      hw: g.beside ? 9 : 6,
+      glow: 0.6,
     }));
   });
 
   return {
     lanes: [...warp, ...weft],
     fx: {
-      intensity: g.beside ? 0.62 : 0.5,
+      intensity: g.beside ? 0.5 : 0.42,
       front: lerp(0.4, 1, smoothstep(0, 0.9, t)),
       pulses: 0.5,
       braid: 0.55,
