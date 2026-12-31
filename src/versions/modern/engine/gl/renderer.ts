@@ -12,6 +12,7 @@ import {
 } from "../quality";
 import {
   evalThread,
+  layoutRevision,
   morphAmount,
   type Skeleton,
   type ThreadLayout,
@@ -51,6 +52,8 @@ export interface MountOptions {
 
 export interface ThreadsHandle {
   skipIntro(): void;
+  /** Plays the intro again (the hero name is re-woven). No-op while an intro is already running. */
+  replayIntro(): void;
   getTier(): Tier;
   destroy(): void;
 }
@@ -228,8 +231,8 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
 
-  const buildMask = (): void => {
-    if (!options.intro || !options.getMaskLines || !textTex) return;
+  const buildMask = (force = false): void => {
+    if ((!options.intro && !force) || !options.getMaskLines || !textTex) return;
     const lines = options.getMaskLines();
     const source = rasterizeMask(lines, window.innerWidth, window.innerHeight);
     if (!source) return;
@@ -326,7 +329,7 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     // --- Skeletons (only rebuilt when their inputs changed) ---
     const secA = sections[scene.from];
     const secB = sections[scene.to];
-    const key = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(4)}:${scene.tTo.toFixed(4)}:${viewport.w}x${viewport.h}`;
+    const key = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(4)}:${scene.tTo.toFixed(4)}:${viewport.w}x${viewport.h}:${layoutRevision(secA.layout)}:${layoutRevision(secB.layout)}`;
     if (key !== skeletonKey || secA.layout !== layoutA || secB.layout !== layoutB) {
       skeletonKey = key;
       layoutA = secA.layout;
@@ -458,6 +461,15 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
   return {
     skipIntro() {
       if (!introDone) skipping = true;
+    },
+    replayIntro() {
+      if (destroyed || !introDone || !options.getMaskLines) return;
+      introTime = 0;
+      skipping = false;
+      introDone = false;
+      handoffFired = false;
+      buildMask(true);
+      core.wake();
     },
     getTier: () => quality.tier,
     destroy() {
