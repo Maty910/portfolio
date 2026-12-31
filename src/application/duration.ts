@@ -16,8 +16,18 @@
 import type { Locale } from "../domain";
 
 const MONTH_MAP: Record<string, number> = {
-  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
-  Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
 };
 
 function parseMonthYear(input: string): Date | null {
@@ -42,34 +52,28 @@ export function computeDuration(
   startDate: string,
   endDate: string,
   lang: Locale,
-  labels: DurationLabels,
+  labels: DurationLabels
 ): string {
   const start = parseMonthYear(startDate);
-  const end = endDate === "Present" || endDate === "Presente"
-    ? new Date()
-    : parseMonthYear(endDate);
+  const end =
+    endDate === "Present" || endDate === "Presente" ? new Date() : parseMonthYear(endDate);
 
   if (!start || !end || end < start) {
     console.warn(
-      `[computeDuration] Invalid date range: start="${startDate}", end="${endDate}" (lang=${lang}). Falling back to "1 ${labels.month}".`,
+      `[computeDuration] Invalid date range: start="${startDate}", end="${endDate}" (lang=${lang}). Falling back to "1 ${labels.month}".`
     );
     return `1 ${labels.month}`;
   }
 
   let totalMonths =
-    (end.getFullYear() - start.getFullYear()) * 12 +
-    (end.getMonth() - start.getMonth()) + 1;
+    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
 
   if (totalMonths < 1) totalMonths = 1;
 
   if (totalMonths >= 12) {
     const years = Math.floor(totalMonths / 12);
-    return years === 1
-      ? `1 ${labels.year}`
-      : `${years} ${labels.years}`;
+    return years === 1 ? `1 ${labels.year}` : `${years} ${labels.years}`;
   }
 
-  return totalMonths === 1
-    ? `1 ${labels.month}`
-    : `${totalMonths} ${labels.months}`;
+  return totalMonths === 1 ? `1 ${labels.month}` : `${totalMonths} ${labels.months}`;
 }
