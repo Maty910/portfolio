@@ -123,6 +123,24 @@ core.wake();
 `revision()` must be cheap and monotonic-ish (any change of value invalidates); layouts without it
 behave exactly as before (`layoutRevision(layout)` is 0).
 
+### Time-based, non-scroll animations: `invalidate()`
+
+Renderers only rebuild a skeleton when scroll, the viewport or a layout's `revision()` changed, and
+the frame loop sleeps when nothing moves. For tweens that are not driven by scroll (a wind gust, a
+fork opening over 600 ms) call `invalidate` instead of re-registering the layout:
+
+```tsx
+const invalidate = useInvalidate(); // stable; no-op before the engine exists
+invalidate({ forMs: 600 }); // rebuild every frame for 600 ms, loop kept alive, then back to sleep
+invalidate(); // a single rebuilt frame (e.g. a discrete state change)
+```
+
+`core.invalidate(options?)` is the same on the core (`EngineCore`). It bumps `FrameInfo.epoch`, which
+both renderers fold into their cache key; repeated calls only extend the window, so calling it from
+an event handler or every frame is fine. Use `revision()` when the input is a value you can read
+(rebuild exactly when it changes); use `invalidate({ forMs })` when "time passing" is the input. Your
+layout still has to read its own clock (e.g. a module-level `performance.now()` based tween value).
+
 ### Syncing HTML with the lanes
 
 Pin labels by **sharing the geometry**, not by reading the GPU: export a `xxxGeometry(vp)` and
