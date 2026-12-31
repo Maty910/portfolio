@@ -1,6 +1,7 @@
 import type { EngineCore, FrameInfo } from "./core";
 import { hash01, lerp } from "./math";
 import { evalThread, morphAmount, type Skeleton, type ThreadPoint } from "./threads/skeleton";
+import { StringField, type Finger, type FingerGeometry } from "./threads/spring";
 
 /**
  * No-WebGL2 fallback: the same layouts drawn with Canvas 2D. Deliberately cheap:
@@ -8,6 +9,10 @@ import { evalThread, morphAmount, type Skeleton, type ThreadPoint } from "./thre
  * - no per-thread filters: the glow is a second, wider, low-alpha stroke;
  * - fewer threads on small / low-core devices, and a DPR capped at 1.25.
  * There is no per-frame DOM work at all: one opaque canvas, drawn imperatively.
+ *
+ * Pluck: the same wave-equation strings as the WebGL path (threads/spring.ts), one string per
+ * thread with a node per drawn vertex. It only runs while a pointer is down/over a layout that
+ * allows it, or while strings still ring; the plucked strings are re-stroked in cream.
  */
 
 export interface Canvas2dHandle {
@@ -16,6 +21,9 @@ export interface Canvas2dHandle {
 
 const MIN_INTERVAL = 1000 / 30;
 const STEPS = 36;
+const NODES = STEPS + 1;
+/** Below this energy the strings are at rest and the simulation sleeps (matches the GL path). */
+const SIM_SLEEP_ENERGY = 4;
 const BG = "oklch(0.13 0.02 290)";
 
 export function threadsForDevice(mobile: boolean, cores: number): number {
@@ -31,6 +39,24 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   const count = threadsForDevice(mobile, navigator.hardwareConcurrency || 4);
   const dprCap = 1;
   const jitter = Array.from({ length: count }, (_, i) => hash01(((i + 0.5) / count) * 311.7));
+
+  const sim = new StringField({ strings: count, nodes: NODES });
+  const restX = new Float32Array(count * NODES);
+  const restY = new Float32Array(count * NODES);
+  const finger: { -readonly [K in keyof Finger]: Finger[K] } = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    active: false,
+  };
+  const geometry: FingerGeometry = {
+    restX: (i, j) => restX[i * NODES + j],
+    restY: (i, j) => restY[i * NODES + j],
+    radius: 90,
+  };
+  let simAwake = false;
+  let pluckAmount = 0;
 
   let key = "";
   let drawnAt = 0;
@@ -84,6 +110,7 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
             pa.x = lerp(pa.x, pb.x, m);
             pa.y = lerp(pa.y, pb.y, m);
           }
+          if (simAwake) pa.y += sim.y[i * NODES + s] * pluckAmount;
           if (s === 0) ctx.moveTo(pa.x, pa.y);
           else ctx.lineTo(pa.x, pa.y);
         }
@@ -95,20 +122,98 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
       ctx.lineWidth = 1.1;
       ctx.stroke();
     }
+
+    if (simAwake) drawPlucked(intensity, scene.blend);
+  };
+
+  /** Re-strokes the strings that are ringing in cream: tension reads as heat, like the GL path. */
+  const drawPlucked = (intensity: number, blend: number): void => {
+    if (!sa || !sb) return;
+    for (let i = 0; i < count; i += 1) {
+      let peak = 0;
+      const row = i * NODES;
+      for (let s = 0; s < NODES; s += 1) peak = Math.max(peak, Math.abs(sim.y[row + s]));
+      if (peak < 2) continue;
+      const slot = (i + 0.5) / count;
+      ctx.beginPath();
+      for (let s = 0; s <= STEPS; s += 1) {
+        const u = s / STEPS;
+        evalThread(sa, slot, u, pa);
+        if (blend > 0) {
+          evalThread(sb, slot, u, pb);
+          const m = morphAmount(blend, u, jitter[i]);
+          pa.x = lerp(pa.x, pb.x, m);
+          pa.y = lerp(pa.y, pb.y, m);
+        }
+        pa.y += sim.y[row + s] * pluckAmount;
+        if (s === 0) ctx.moveTo(pa.x, pa.y);
+        else ctx.lineTo(pa.x, pa.y);
+      }
+      ctx.strokeStyle = `rgba(252, 249, 232, ${Math.min(0.85, peak * 0.02) * intensity})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  };
+
+  /**
+   * Advances the strings for this frame. Returns true while they need more frames
+   * (a finger is on them or they still ring).
+   */
+  const stepPluck = (f: FrameInfo): boolean => {
+    const p = f.pointer;
+    const wasAwake = simAwake;
+    const canPluck = p.active && !f.reduced;
+    if (!canPluck && !simAwake) return false;
+
+    const { scene, sections, viewport } = f;
+    const a = sections[scene.from].layout(scene.tFrom, viewport);
+    const b = scene.from === scene.to ? a : sections[scene.to].layout(scene.tTo, viewport);
+    pluckAmount = lerp(a.fx.pluck, b.fx.pluck, scene.blend);
+    finger.x = p.x;
+    finger.y = p.y;
+    finger.vx = p.vx;
+    finger.vy = p.vy;
+    // A resting mouse does not hold a string: only a moving pointer (or a finger) plucks. This keeps
+    // the fallback idle (zero work) while the cursor just sits over the page.
+    const moving = Math.hypot(p.vx, p.vy) > 30;
+    finger.active = canPluck && pluckAmount > 0.05 && (moving || p.type !== "mouse");
+
+    if (finger.active) {
+      for (let i = 0; i < count; i += 1) {
+        const slot = (i + 0.5) / count;
+        for (let j = 0; j < NODES; j += 1) {
+          const u = j / (NODES - 1);
+          evalThread(a, slot, u, pa);
+          evalThread(b, slot, u, pb);
+          const m = morphAmount(scene.blend, u, jitter[i]);
+          restX[i * NODES + j] = lerp(pa.x, pb.x, m);
+          restY[i * NODES + j] = lerp(pa.y, pb.y, m);
+        }
+      }
+    }
+    const energy = sim.step(f.dt, finger.active ? finger : null, finger.active ? geometry : null);
+    simAwake = finger.active || energy > SIM_SLEEP_ENERGY;
+    if (!simAwake) {
+      sim.reset();
+      // One last draw so the strings settle onto their rest position.
+      if (wasAwake) key = "";
+    }
+    return simAwake;
   };
 
   const frame = (f: FrameInfo): boolean => {
     if (f.sections.length === 0) return false;
     resize(f.viewport.w, f.viewport.h);
     const { scene } = f;
+    const ringing = stepPluck(f);
     const nextKey = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(3)}:${scene.tTo.toFixed(3)}:${scene.blend.toFixed(3)}:${w}x${h}`;
-    if (nextKey === key) return false;
+    if (!ringing && nextKey === key) return false;
     const now = performance.now();
     if (now - drawnAt < MIN_INTERVAL) return true; // try again next frame, capped to ~30 fps
     key = nextKey;
     drawnAt = now;
     draw(f);
-    return false;
+    return ringing;
   };
 
   const unsubscribe = core.subscribe(frame);
