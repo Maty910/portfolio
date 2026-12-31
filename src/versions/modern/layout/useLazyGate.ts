@@ -105,12 +105,12 @@ export function useLazyGate(): LazyGate {
           cancelIdle = whenIdle(() => {
             gate.arm([id]);
             next();
-          }, 3000);
+          }, 1200);
         },
         () => undefined
       );
     };
-    cancelIdle = whenIdle(next, 4000);
+    cancelIdle = whenIdle(next, 2500);
 
     // Keyboard users: do not make them wait for the idle chain to reach the controls below.
     const onKey = (event: KeyboardEvent): void => {
