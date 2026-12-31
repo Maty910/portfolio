@@ -40,6 +40,8 @@ export interface FrameInfo {
   readonly time: number;
   readonly scene: SceneState;
   readonly sections: readonly RegisteredSection[];
+  /** Cached document-space geometry of `sections` (same order, measured on resize, never per frame). */
+  readonly metrics: readonly SectionMetrics[];
   readonly viewport: Viewport;
   readonly scrollY: number;
   /** Signed scroll velocity, smoothed, normalised to roughly [-1, 1]. */
@@ -149,6 +151,7 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
       time,
       scene: sceneNow(),
       sections: sorted,
+      metrics,
       viewport,
       scrollY: smoothY,
       velocity,
