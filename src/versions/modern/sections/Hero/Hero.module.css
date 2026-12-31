@@ -1,0 +1,183 @@
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: calc(var(--nav-h, 72px) + var(--s-6)) var(--gutter) clamp(5.5rem, 14svh, 9rem);
+}
+
+.inner {
+  display: grid;
+  gap: var(--s-6);
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+}
+
+/* The name is real text, painted from the first frame in its final font. The intro only lifts
+   it from a ghost to full strength, so LCP is the name and nothing waits on WebGL. */
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-name);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.line {
+  display: block;
+  width: fit-content;
+  opacity: 1;
+  transition: opacity 560ms var(--ease-out);
+}
+
+[data-intro="pending"] .line,
+[data-intro="playing"] .line {
+  opacity: 0.1;
+  transition: none;
+}
+
+.meta {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 62rem;
+}
+
+.role {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 500;
+  font-stretch: 100%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.tagline {
+  margin: 0;
+  max-width: 38ch;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+}
+
+.availability {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+}
+
+/* Ember is the one hot accent; here it only means "live". */
+.live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-ember);
+  box-shadow: 0 0 0 0 oklch(0.8 0.15 65 / 0.6);
+  animation: live-ping 2.4s var(--ease-out) infinite;
+}
+
+@keyframes live-ping {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.8 0.15 65 / 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px oklch(0.8 0.15 65 / 0);
+  }
+}
+
+/* Choreographed reveal: role, tagline, then each action, one beat apart. */
+.reveal {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--d-reveal) var(--ease-out) calc(var(--i) * var(--stagger)),
+    transform var(--d-reveal) var(--ease-out) calc(var(--i) * var(--stagger)),
+    visibility 0s linear calc(var(--i) * var(--stagger));
+}
+
+[data-intro="pending"] .reveal,
+[data-intro="playing"] .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  visibility: hidden;
+  transition: none;
+}
+
+.skip {
+  position: absolute;
+  right: var(--gutter);
+  bottom: clamp(5.5rem, 14svh, 9rem);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skip:hover {
+    color: var(--fg);
+    border-color: var(--line-strong);
+  }
+}
+
+@media (min-width: 900px) {
+  .meta {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: var(--s-7);
+  }
+}
+
+@media (max-width: 759px) {
+  .name {
+    font-stretch: 100%;
+    line-height: 0.84;
+  }
+  .skip {
+    bottom: auto;
+    top: calc(var(--nav-h, 72px) + var(--s-2));
+    right: var(--gutter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live {
+    animation: none;
+  }
+}
