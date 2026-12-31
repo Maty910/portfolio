@@ -134,7 +134,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
   const { copied, copy } = useCopyToClipboard(2000);
 
   const handleCopyEmail = () => {
-    copy(profile.email);
+    void copy(profile.email);
   };
 
   const renderSidebarContent = () => {
