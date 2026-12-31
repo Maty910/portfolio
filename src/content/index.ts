@@ -5,7 +5,6 @@ import type {
   ExperienceData,
   Locale,
   Profile,
-  ProfileData,
   Project,
   ProjectData,
   ProjectTier,
@@ -16,7 +15,7 @@ import type {
 } from "../domain";
 import { educationData } from "./education";
 import { experienceData } from "./experience";
-import { profileData } from "./profile";
+import { getProfile, resolveProfile } from "./profile";
 import { projectsData } from "./projects";
 import { skillCategoriesData, softSkillsData } from "./skills";
 
@@ -30,22 +29,7 @@ export interface Content {
   readonly softSkills: readonly SoftSkill[];
 }
 
-export const resolveProfile = (data: ProfileData, locale: Locale): Profile => ({
-  name: data.name,
-  email: data.email,
-  website: data.website,
-  timezone: data.timezone,
-  utcOffset: data.utcOffset,
-  socials: data.socials,
-  cv: data.cv[locale],
-  role: data.role[locale],
-  tagline: data.tagline[locale],
-  headline: data.headline[locale],
-  bio: data.bio[locale],
-  location: data.location[locale],
-  languages: data.languages,
-  availability: data.availability[locale],
-});
+export { getProfile, resolveProfile };
 
 export const resolveExperience = (data: ExperienceData, locale: Locale): Experience => ({
   id: data.id,
@@ -104,8 +88,6 @@ export const resolveSoftSkill = (data: SoftSkillData, locale: Locale): SoftSkill
   id: data.id,
   label: data.label[locale],
 });
-
-export const getProfile = (locale: Locale): Profile => resolveProfile(profileData, locale);
 
 export const getExperience = (locale: Locale): readonly Experience[] =>
   experienceData.map((item) => resolveExperience(item, locale));
