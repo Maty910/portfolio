@@ -1,0 +1,286 @@
+/* The section is tall; the stage sticks for its whole length. Scroll position IS the timeline:
+   the engine writes `--t` (0..1) on the stage and every label below reads it. */
+.how {
+  position: relative;
+  z-index: 1;
+  height: 460svh;
+}
+
+.stage {
+  --t: 0;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.head {
+  position: absolute;
+  top: calc(var(--nav-h, 72px) + var(--s-5));
+  left: var(--gutter);
+  right: var(--gutter);
+  display: grid;
+  gap: var(--s-4);
+  pointer-events: none;
+}
+
+.lead {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.nodes {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Visible = scrub progress has reached this node's `--at`, with a short ramp. */
+.node {
+  --seen: clamp(0, calc((var(--t) - var(--at)) * 16), 1);
+  position: absolute;
+  width: max-content;
+  max-width: min(21rem, 30vw);
+  display: grid;
+  gap: 2px;
+  opacity: var(--seen);
+  transform: translate(var(--tx, 0), calc(var(--ty, 0%) + (1 - var(--seen)) * 10px));
+  text-shadow:
+    0 0 14px var(--bg),
+    0 0 4px var(--bg);
+}
+
+.node[data-place="above"] {
+  --ty: -100%;
+}
+.node[data-place="aboveEnd"] {
+  --ty: -100%;
+  --tx: -100%;
+  text-align: right;
+  justify-items: end;
+}
+.node[data-place="belowCenter"] {
+  --tx: -50%;
+  text-align: center;
+  justify-items: center;
+}
+.node[data-place="belowEnd"] {
+  --tx: -100%;
+  text-align: right;
+  justify-items: end;
+}
+
+.nodeName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.nodeMono {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.nodeVerb {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+}
+
+.nodeDuty {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* Heimdall is the single warm point of the page: the review gate. */
+.node[data-kind="gate"] .nodeName {
+  color: var(--c-ember);
+}
+
+.node[data-kind="lane"] {
+  max-width: min(26rem, 28vw);
+}
+.node[data-kind="odin"] {
+  max-width: 13rem;
+}
+.node[data-kind="gate"] {
+  max-width: 14rem;
+}
+.node[data-kind="saga"] {
+  max-width: 10rem;
+}
+.node[data-kind="merge"] {
+  max-width: 17rem;
+}
+.node[data-kind="claims"] {
+  max-width: 14rem;
+}
+.node[data-kind="lane"] .nodeDuty {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stats {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+}
+
+/* Claims band: a hairline that draws top to bottom across the lanes, then holds. */
+.band {
+  --draw: clamp(0, calc((var(--t) - 0.4) * 9), 1);
+  position: absolute;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--c-lavender) 12%,
+    var(--c-lavender) 88%,
+    transparent
+  );
+  transform-origin: top;
+  transform: scaleY(var(--draw));
+  opacity: calc(var(--draw) * 0.4);
+  pointer-events: none;
+}
+
+/* Gate: two ember ticks flanking the pinch point. */
+.gateMark {
+  --seen: clamp(0, calc((var(--t) - 0.66) * 14), 1);
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: var(--seen);
+}
+.gateMark::before,
+.gateMark::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: calc(34px * var(--seen));
+  background: var(--c-ember);
+  border-radius: 1px;
+}
+.gateMark::before {
+  bottom: 22px;
+}
+.gateMark::after {
+  top: 22px;
+}
+
+.hint {
+  --gone: clamp(0, calc(1 - var(--t) * 30), 1);
+  position: absolute;
+  left: 50%;
+  bottom: clamp(2.5rem, 8svh, 5rem);
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  opacity: var(--gone);
+}
+
+.captions {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .head {
+    gap: var(--s-3);
+  }
+  .lead {
+    max-width: 40ch;
+    font-size: var(--t-small);
+  }
+  .node {
+    max-width: 8.5rem;
+  }
+  /* On a phone the lanes carry names only; the duty lives in the caption below. */
+  .node[data-kind] .nodeDuty,
+  .node[data-kind="merge"] .stats {
+    display: none;
+  }
+  .node[data-kind="merge"] {
+    display: none;
+  }
+  .nodeName {
+    font-size: 1.05rem;
+  }
+  .nodeMono {
+    font-size: 0.625rem;
+  }
+  .node[data-kind="lane"] {
+    max-width: 8.25rem;
+  }
+
+  .captions {
+    display: block;
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: clamp(5.25rem, 13svh, 7rem);
+    height: 8.5rem;
+  }
+  .caption {
+    --in: clamp(0, calc((var(--t) - var(--from)) * 22), 1);
+    --out: clamp(0, calc((var(--to) - var(--t)) * 22), 1);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    opacity: calc(var(--in) * var(--out));
+    transform: translateY(calc((1 - var(--in)) * 10px));
+    text-shadow: 0 0 14px var(--bg);
+  }
+  .caption .nodeDuty {
+    display: block;
+    max-width: 38ch;
+  }
+  .hint {
+    display: none;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 1100px) {
+  .node {
+    max-width: 15rem;
+  }
+  .node[data-kind="lane"] .nodeDuty {
+    display: none;
+  }
+}
