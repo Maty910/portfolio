@@ -1,7 +1,13 @@
 import { useMemo, useRef, type CSSProperties } from "react";
 import { useLanguage } from "../../../../features/i18n";
 import { SectionHeading } from "../../design-system/primitives";
-import { howAnchors, howIWorkLayout } from "../../engine/layouts";
+import {
+  CLAIMS_GAP,
+  howAnchors,
+  howIWorkLayout,
+  howTitleSize,
+  LANE_LABEL_GAP,
+} from "../../engine/layouts";
 import { useFrame, useThreadSection } from "../../engine/hooks";
 import { progressOf } from "../../engine/scene";
 import { useViewport } from "../../engine/viewport";
@@ -10,16 +16,17 @@ import { BUILD_BRANCH, getCommitCount } from "../../lib/buildInfo";
 import { HEIMDALL, LANES, MERGE, ODIN, SAGA, THOR } from "./data";
 import styles from "./HowIWork.module.css";
 
-type Place = "above" | "aboveEnd" | "belowCenter" | "belowEnd";
+type Place = "above" | "below" | "belowCenter" | "aboveEnd";
 
 interface NodeStyle extends CSSProperties {
   "--at": number;
 }
 
-const nodeStyle = (x: number, y: number, at: number): NodeStyle => ({
+const nodeStyle = (x: number, y: number, at: number, maxWidth?: number): NodeStyle => ({
   left: x,
   top: y,
   "--at": at,
+  ...(maxWidth === undefined ? {} : { maxWidth }),
 });
 
 export function HowIWork() {
@@ -30,7 +37,8 @@ export function HowIWork() {
   const stageRef = useRef<HTMLDivElement>(null);
   const sectionRef = useThreadSection({ id: "how", layout: howIWorkLayout, progress: "pinned" });
   const commits = getCommitCount();
-  const compact = a.g.compact;
+  const g = a.g;
+  const compact = g.compact;
 
   // One CSS variable drives every label: the scrub progress of this section.
   useFrame((frame) => {
@@ -40,24 +48,28 @@ export function HowIWork() {
     stage.style.setProperty("--t", progressOf(frame.scene, index).toFixed(4));
   });
 
-  const hw = a.g.hwLane;
+  const hw = g.hwLane;
+  const stageStyle = { "--title-size": `${howTitleSize(vp.w, vp.h)}px` } as CSSProperties;
 
   return (
     <section id="how" ref={sectionRef} className={styles.how} aria-labelledby="how-title">
-      <div ref={stageRef} className={styles.stage}>
+      <div ref={stageRef} className={styles.stage} style={stageStyle}>
         <header className={styles.head}>
-          <SectionHeading id="how-title">{t.how.title}</SectionHeading>
+          <SectionHeading id="how-title" className={styles.title}>
+            {t.how.title}
+          </SectionHeading>
           <p className={styles.lead}>{t.how.lead}</p>
         </header>
 
         <ol className={styles.nodes} aria-label={t.how.stepsLabel}>
           <Node
             kind="odin"
-            place="above"
-            style={nodeStyle(a.odin.x, a.odin.y - hw - 10, a.odin.t)}
+            place="below"
+            style={nodeStyle(a.odin.x, a.odin.y + hw + 12, a.odin.t, g.odinW)}
             title="Odin"
-            verb={ODIN[lang].verb}
+            verb={compact ? undefined : ODIN[lang].verb}
             duty={ODIN[lang].duty}
+            showDuty={g.odinDuty}
           />
 
           {LANES.map((lane, k) => (
@@ -65,12 +77,12 @@ export function HowIWork() {
               key={lane.id}
               kind="lane"
               place="above"
-              style={nodeStyle(a.lanes[k].x, a.lanes[k].y - hw - 7, a.lanes[k].t)}
+              style={nodeStyle(a.lanes[k].x, a.lanes[k].y - hw - LANE_LABEL_GAP, a.lanes[k].t)}
               title={lane.branch}
               mono
-              verb={compact ? undefined : lane.text[lang].verb}
+              tag={g.laneDuty ? "Thor" : undefined}
               duty={lane.text[lang].duty}
-              role={compact ? undefined : "Thor"}
+              showDuty={g.laneDuty}
             />
           ))}
 
@@ -78,49 +90,49 @@ export function HowIWork() {
             <Node
               kind="claims"
               place="belowCenter"
-              style={nodeStyle(a.claims.x, a.claims.yBottom, 0.44)}
+              style={nodeStyle(a.claims.x, a.claims.yBottom + (CLAIMS_GAP - 6), 0.44)}
               title={t.how.claimsTitle}
-              verb={compact ? undefined : "Claims"}
+              verb="Claims"
               duty={t.how.claimsDuty}
             />
           )}
 
           <Node
             kind="gate"
-            place="belowCenter"
-            style={nodeStyle(a.gate.x, a.gate.y + (compact ? 46 : 30), a.gate.t + 0.02)}
+            place="below"
+            style={nodeStyle(a.heimdall.x, a.heimdall.y, a.heimdall.t, g.colW)}
             title="Heimdall"
-            verb={HEIMDALL[lang].verb}
+            verb={compact ? undefined : HEIMDALL[lang].verb}
             duty={HEIMDALL[lang].duty}
+            showDuty={!g.lite}
           />
 
           <Node
             kind="merge"
-            place="aboveEnd"
-            style={nodeStyle(a.g.x1, a.merge.y - a.g.hwCable - 14, a.merge.t + 0.03)}
+            place="above"
+            style={nodeStyle(a.merge.x, a.merge.y, a.merge.t, g.colW)}
             title={BUILD_BRANCH}
             mono
             verb={MERGE[lang].verb}
             duty={MERGE[lang].duty}
           >
-            <ul className={styles.stats}>
-              {commits !== null ? <li>{t.how.commits(commits)}</li> : null}
-              <li>{t.how.worktrees}</li>
-              <li>{t.how.filePerCommit}</li>
-            </ul>
+            {g.lite ? null : (
+              <ul className={styles.stats}>
+                {commits !== null ? <li>{t.how.commits(commits)}</li> : null}
+                <li>{t.how.worktrees}</li>
+                <li>{t.how.filePerCommit}</li>
+              </ul>
+            )}
           </Node>
 
           <Node
             kind="saga"
-            place={compact ? "aboveEnd" : "belowEnd"}
-            style={nodeStyle(
-              a.saga.x,
-              compact ? a.saga.y - a.g.hwCable - 10 : a.saga.y + 24,
-              a.saga.t
-            )}
+            place={compact ? "aboveEnd" : "below"}
+            style={nodeStyle(a.saga.x, a.saga.y, a.saga.t, g.colW)}
             title="Saga"
-            verb={SAGA[lang].verb}
+            verb={compact ? undefined : SAGA[lang].verb}
             duty={SAGA[lang].duty}
+            showDuty={!g.lite}
           />
         </ol>
 
@@ -152,22 +164,34 @@ interface NodeProps {
   readonly title: string;
   readonly mono?: boolean;
   readonly verb?: string;
-  readonly role?: string;
+  /** Small lavender role tag next to a mono title (e.g. "Thor"). */
+  readonly tag?: string;
   readonly duty: string;
+  /** False drops the duty line when there is no room for it. Default true. */
+  readonly showDuty?: boolean;
   readonly children?: React.ReactNode;
 }
 
-function Node({ kind, place, style, title, mono, verb, role, duty, children }: NodeProps) {
+function Node({
+  kind,
+  place,
+  style,
+  title,
+  mono,
+  verb,
+  tag,
+  duty,
+  showDuty = true,
+  children,
+}: NodeProps) {
   return (
     <li className={styles.node} data-kind={kind} data-place={place} style={style}>
-      <p className={mono ? styles.nodeMono : styles.nodeName}>{title}</p>
-      {verb ? (
-        <p className={styles.nodeVerb}>
-          {role ? `${role} · ` : ""}
-          {verb}
-        </p>
-      ) : null}
-      <p className={styles.nodeDuty}>{duty}</p>
+      <p className={mono ? styles.nodeMono : styles.nodeName}>
+        {title}
+        {tag ? <span className={styles.nodeTag}>{tag}</span> : null}
+      </p>
+      {verb ? <p className={styles.nodeVerb}>{verb}</p> : null}
+      {showDuty ? <p className={styles.nodeDuty}>{duty}</p> : null}
       {children}
     </li>
   );
