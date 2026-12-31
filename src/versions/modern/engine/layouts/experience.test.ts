@@ -45,7 +45,8 @@ function checkContract(sk: Skeleton): void {
 describe("experience layout contract", () => {
   it("satisfies the skeleton contract on desktop and phone for the whole t range", () => {
     for (const vp of [DESKTOP, PHONE]) {
-      for (let t = -1; t <= 1.0001; t += 0.0625) checkContract(experienceLayout(Math.min(t, 1), vp));
+      for (let t = -1; t <= 1.0001; t += 0.0625)
+        checkContract(experienceLayout(Math.min(t, 1), vp));
     }
   });
 
