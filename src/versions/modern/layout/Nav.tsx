@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../../features/i18n";
 import { useFrame } from "../engine/hooks";
+import { activeSectionIndex } from "../engine/scene";
 import { strings } from "../i18n";
 import styles from "./Nav.module.css";
 
@@ -14,11 +15,10 @@ export function Nav() {
   const linkRefs = useRef<Partial<Record<LinkId, HTMLAnchorElement | null>>>({});
   const active = useRef<string>("");
 
-  // Mark the section nearest the viewport top (cheap: runs only when the scene changes).
+  // Mark the section the reader is in (cheap: cached metrics, only the DOM attribute changes).
   useFrame((frame) => {
-    const { scene, sections } = frame;
-    const index = scene.blend > 0.5 ? scene.to : scene.from;
-    const id = sections[index]?.id ?? "";
+    const { metrics, scrollY, viewport } = frame;
+    const id = metrics[activeSectionIndex(metrics, scrollY, viewport.h)]?.id ?? "";
     if (id === active.current) return;
     active.current = id;
     for (const key of LINKS) {
