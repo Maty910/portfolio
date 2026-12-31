@@ -32,8 +32,9 @@ export function packSkeleton(
     const lane = skeleton.lanes[r];
     meta[metaAt] = lane.slotStart;
     meta[metaAt + 1] = lane.slotEnd;
-    meta[metaAt + 2] = 0;
-    meta[metaAt + 3] = 0;
+    // z = tone (-1: default per-thread violet/indigo mix), w = opacity.
+    meta[metaAt + 2] = lane.tone === undefined ? -1 : Math.min(Math.max(lane.tone, 0), 1);
+    meta[metaAt + 3] = Math.min(Math.max(lane.opacity ?? 1, 0), 1);
     for (let i = 0; i < POINTS; i += 1) {
       const knot = lane.knots[i];
       const at = (row * LAYOUT_TEX_WIDTH + i) * 4;
