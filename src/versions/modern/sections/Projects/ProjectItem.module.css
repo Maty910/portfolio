@@ -26,13 +26,13 @@
 }
 
 .item[data-tier="featured"] {
-  --item-min: clamp(34rem, 92svh, 62rem);
+  --item-min: clamp(30rem, 78svh, 54rem);
   --media-w: clamp(16rem, 32vw, 34rem);
   --title-max: clamp(3.6rem, 11vw, 11rem);
 }
 
 .item[data-tier="selected"] {
-  --item-min: clamp(25rem, 64svh, 42rem);
+  --item-min: clamp(24rem, 56svh, 38rem);
   --media-w: clamp(14rem, 27vw, 28rem);
   --title-max: clamp(2.8rem, 7.6vw, 7.5rem);
 }
@@ -322,7 +322,7 @@
       "copy";
     row-gap: var(--s-5);
     min-height: 0;
-    padding-block: var(--s-7);
+    padding-block: var(--s-6);
   }
 
   .item[data-tier="featured"] {
@@ -331,12 +331,17 @@
   .item[data-tier="selected"] {
     --title-max: 3.6rem;
   }
+  /* A two-line title (SC / Refrigeración) is twice as tall at the same width: cut it down a size. */
+  .item[data-tier="featured"][data-lines="2"],
+  .item[data-tier="selected"][data-lines="2"] {
+    --wide-k: 0.9;
+  }
 
   .item[data-tier="featured"] .media,
   .item[data-tier="selected"] .media {
-    width: min(100%, 17rem);
+    width: min(100%, 15rem);
     justify-self: end;
-    margin-bottom: var(--s-6);
+    margin-bottom: var(--s-5);
   }
 
   .summary {
