@@ -25,8 +25,10 @@ import {
 } from "react-icons/si";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 import { useTypewriter } from "../hooks/useTypewriter";
 import type { Section } from "../types";
+import { getCurrentEmployer, getSocialUrl } from "../viewModels";
 
 interface PageProps extends PropsWithChildren {
   activeSection?: Section;
@@ -100,9 +102,12 @@ const Cursor = () => (
   />
 );
 
+// Alias corto que alterna con el nombre en el typewriter
+const NAME_ALIAS = "mchacon";
+
 // Componente animado del nombre (Sin cambios de tamaño)
-const AnimatedName = () => {
-  const names = ["Matías Chacón", "mchacon"];
+const AnimatedName = ({ name }: { name: string }) => {
+  const names = [name, NAME_ALIAS];
   // Reutilizamos el hook limpio para el nombre también
   const text = useTypewriter(names, 100, 4000);
 
@@ -118,14 +123,18 @@ const AnimatedName = () => {
 };
 
 export function Page({ children, activeSection = "home" }: PageProps) {
-  const { t, get, lang } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { profile, experience } = useContent();
+  const currentEmployer = getCurrentEmployer(experience);
+  const githubUrl = getSocialUrl(profile, "github");
+  const linkedinUrl = getSocialUrl(profile, "linkedin");
 
   const typingText = useTypewriter(lang === "en" ? TYPING_WORDS_EN : TYPING_WORDS_ES, 60, 2000);
 
   const { copied, copy } = useCopyToClipboard(2000);
 
   const handleCopyEmail = () => {
-    copy("contact@mchacon.dev");
+    copy(profile.email);
   };
 
   const renderSidebarContent = () => {
@@ -166,9 +175,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
               <Briefcase size={11} className="text-primary shrink-0" />
               <p className="text-[10px] text-text-secondary">
                 {t("page.building")}:{" "}
-                <span className="text-primary font-semibold">
-                  {get<{ name: string; role: string; url: string }>("page.buildingProject")?.name}
-                </span>
+                <span className="text-primary font-semibold">{currentEmployer?.company}</span>
               </p>
             </div>
           </div>
@@ -300,7 +307,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 <div className="flex items-center gap-2 overflow-hidden">
                   <Mail size={12} className="text-primary shrink-0" />
                   <span className="text-[10px] text-text-primary font-medium truncate">
-                    contact@mchacon.dev
+                    {profile.email}
                   </span>
                 </div>
                 {copied ? (
@@ -369,7 +376,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
             {t("page.connect")}
           </p>
           <a
-            href="https://github.com/Maty910"
+            href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-text-secondary hover:text-text-primary hover:bg-text-primary/5 transition-all group border border-transparent hover:border-text-primary/10"
@@ -384,7 +391,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
             />
           </a>
           <a
-            href="https://www.linkedin.com/in/matias-chacon-t934/"
+            href={linkedinUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-text-secondary hover:text-text-primary hover:bg-[#0077b5]/10 transition-all group border border-transparent hover:border-[#0077b5]/30"
@@ -402,7 +409,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
 
         <div className="lg:hidden flex justify-center gap-3 w-full">
           <a
-            href="https://github.com/Maty910"
+            href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2.5 bg-text-primary/5 rounded-lg text-text-secondary hover:text-text-primary border border-text-primary/10 flex items-center justify-center transition-all"
@@ -410,7 +417,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
             <Github size={18} />
           </a>
           <a
-            href="https://www.linkedin.com/in/matias-chacon-t934/"
+            href={linkedinUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2.5 bg-[#0077b5]/10 rounded-lg text-text-secondary hover:text-[#0077b5] border border-[#0077b5]/20 flex items-center justify-center transition-all"
@@ -431,7 +438,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
         <div className="min-[881px]:hidden w-full flex flex-col items-center pt-6 pb-2 px-4 relative z-20">
           <div className="flex flex-col items-center gap-1 mb-2 w-full text-center">
             <h1 className="flex items-center justify-center gap-2 text-lg font-bold">
-              <AnimatedName />
+              <AnimatedName name={profile.name} />
               <FiCode className="text-primary animate-pulse shrink-0" size={18} />
             </h1>
             <div className="text-text-secondary text-[10px] font-mono tracking-wider h-3.5 opacity-80 flex items-center justify-center gap-1">
@@ -449,7 +456,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
       <div className="hidden min-[881px]:block">
         <header className="fixed top-8 left-28 z-20 transition-all animate-in fade-in slide-in-from-top-4 duration-700">
           <h1 className="flex items-center gap-3 mb-1 text-2xl font-bold group cursor-default">
-            <AnimatedName />
+            <AnimatedName name={profile.name} />
             <FiCode className="text-primary animate-pulse" size={24} />
           </h1>
           <div className="text-text-secondary text-xs font-mono tracking-wider pl-1 border-l-2 border-primary/30 ml-1 px-2 h-4 flex items-center">
