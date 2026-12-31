@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { MAX_LANES, POINTS, type Skeleton } from "../threads/skeleton";
+import { MAX_LANES, POINTS, TONES, type Skeleton } from "../threads/skeleton";
 import {
   createExperienceLayout,
   createMeasuredExperienceLayout,
@@ -45,7 +45,7 @@ function checkContract(sk: Skeleton): void {
 describe("experience layout contract", () => {
   it("satisfies the skeleton contract on desktop and phone for the whole t range", () => {
     for (const vp of [DESKTOP, PHONE]) {
-      for (let t = 0; t <= 1.0001; t += 0.0625) checkContract(experienceLayout(Math.min(t, 1), vp));
+      for (let t = -1; t <= 1.0001; t += 0.0625) checkContract(experienceLayout(Math.min(t, 1), vp));
     }
   });
 
@@ -89,14 +89,69 @@ describe("createMeasuredExperienceLayout", () => {
   });
 });
 
-describe("scrollOffset (exit progress -> document offset)", () => {
-  it("maps t linearly onto the section height and clamps", () => {
+describe("scrollOffset (track progress -> document offset)", () => {
+  it("maps t >= 0 onto the section's own scroll (height - viewport) and clamps", () => {
     const m = metricsFor(DESKTOP);
-    expect(scrollOffset(0, m)).toBe(0);
-    expect(scrollOffset(1, m)).toBe(m.height);
-    expect(scrollOffset(0.5, m)).toBeCloseTo(m.height / 2, 6);
-    expect(scrollOffset(2, m)).toBe(m.height);
-    expect(scrollOffset(-1, m)).toBe(0);
+    const span = m.height - DESKTOP.h;
+    expect(scrollOffset(0, m, DESKTOP)).toBe(0);
+    expect(scrollOffset(1, m, DESKTOP)).toBeCloseTo(span, 6);
+    expect(scrollOffset(0.5, m, DESKTOP)).toBeCloseTo(span / 2, 6);
+    expect(scrollOffset(2, m, DESKTOP)).toBeCloseTo(span, 6);
+  });
+
+  it("maps the entrance (t < 0) to the viewports of page ABOVE the section top", () => {
+    const m = metricsFor(DESKTOP);
+    expect(scrollOffset(-1, m, DESKTOP)).toBe(-DESKTOP.h);
+    expect(scrollOffset(-0.25, m, DESKTOP)).toBeCloseTo(-DESKTOP.h * 0.25, 6);
+    expect(scrollOffset(-5, m, DESKTOP)).toBe(-DESKTOP.h);
+  });
+
+  it("uses the whole height when the section is not taller than the viewport", () => {
+    const m: ExperienceMetrics = { ...metricsFor(DESKTOP), height: 600 };
+    expect(scrollOffset(1, m, DESKTOP)).toBe(600);
+  });
+});
+
+describe("lane look", () => {
+  const m = metricsFor(DESKTOP);
+  const layout = createExperienceLayout(() => m);
+
+  it("gives every job a tone of its own, none of them ember (ember means checkpoint)", () => {
+    const sk = layout(0.3, DESKTOP);
+    const tones = sk.lanes.map((l) => l.tone);
+    for (const tone of tones) {
+      expect(tone).toBeDefined();
+      expect(tone as number).toBeLessThan(TONES.ember);
+    }
+    expect(new Set(tones).size).toBe(tones.length);
+  });
+
+  it("hides a strand that does not exist anywhere in the window, and shows it when it does", () => {
+    // The ended job (index 1) is nowhere near the very top of the page...
+    const top = layout(-0.9, DESKTOP);
+    expect(top.lanes[1].opacity).toBe(0);
+    expect(top.lanes[0].opacity).toBe(1);
+    // ... and is fully there while its own card is on screen.
+    const forit = m.jobs[1];
+    const t = ((forit.top + forit.bottom) / 2 - DESKTOP.h / 2) / (m.height - DESKTOP.h);
+    expect(layout(t, DESKTOP).lanes[1].opacity).toBe(1);
+  });
+
+  it("every lane keeps a valid opacity", () => {
+    for (let t = -1; t <= 1.0001; t += 0.0625) {
+      for (const lane of layout(Math.min(t, 1), DESKTOP).lanes) {
+        expect(lane.opacity).toBeGreaterThanOrEqual(0);
+        expect(lane.opacity).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("rises out of the previous section: during the entrance the rope hangs from the top", () => {
+    const sk = layout(-0.5, DESKTOP);
+    // The window's top half is above the section: every live strand is the merged cable there.
+    const knot = 2;
+    expect(sk.lanes[0].knots[knot].x).toBeCloseTo(m.railX, 4);
+    expect(sk.lanes[2].knots[knot].x).toBeCloseTo(m.railX, 4);
   });
 });
 
@@ -115,9 +170,9 @@ describe("braid geometry (document space)", () => {
     expect(c.glow).toBeGreaterThan(1);
   });
 
-  // The renderers cannot hide a lane (every thread belongs to one, the Canvas 2D fallback ignores
-  // glow and the highlight band adds light regardless), so a strand that does not exist is PARKED
-  // dim inside the rope instead of being drawn next to a card it does not belong to.
+  // Within a lane the strand can still be absent over part of the window (the Canvas 2D fallback
+  // ignores glow), so there it stays a dim part of the rope instead of being drawn next to a card
+  // it does not belong to; a lane absent from the whole window is hidden by `Lane.opacity`.
   it("the ended job is parked dim inside the rope above 'now' and before its own end", () => {
     for (const d of [m.nowY - 120, forit.top - 80]) {
       const s = laneState(1, d, DESKTOP, m);
@@ -211,7 +266,7 @@ describe("skeleton over scroll", () => {
     const m = metricsFor(DESKTOP);
     const t = 0.3;
     const sk = createExperienceLayout(() => m)(t, DESKTOP);
-    const s = scrollOffset(t, m);
+    const s = scrollOffset(t, m, DESKTOP);
     const knot = 10;
     const y = sk.lanes[0].knots[knot].y;
     const expected = laneState(0, s + y, DESKTOP, m);
