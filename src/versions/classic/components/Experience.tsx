@@ -1,33 +1,22 @@
 import { Briefcase, Building2, Calendar, ExternalLink, MapPin } from "lucide-react";
 import React from "react";
 import { useLanguage } from "../../../features/i18n";
-import { computeDuration, type DurationLabels } from "../../../application/duration";
+import { type DurationLabels } from "../../../application/duration";
+import type { EmploymentType, WorkMode } from "../../../domain";
+import { useContent } from "../hooks/useContent";
+import { buildPeriod, getSocialUrl } from "../viewModels";
 
 interface ExperienceProps {
   onModalChange?: (isOpen: boolean) => void;
 }
 
-type ExperienceItem = {
-  id: number;
-  company: string;
-  logo?: string;
-  position: string;
-  type: string;
-  startDate: string;
-  endDate: string | "Present";
-  duration: string;
-  location: string;
-  remote: boolean;
-  description: string[];
-  companyUrl?: string;
-};
-
 /**
  * Experience Component - Memoized para optimizar performance
- * Datos principalmente estáticos con traducciones
+ * Datos desde src/content; los textos de UI vienen de las traducciones.
  */
 const ExperienceComponent: React.FC<ExperienceProps> = () => {
   const { t, get, lang } = useLanguage();
+  const { experience, profile } = useContent();
 
   const durationLabels: DurationLabels = get<DurationLabels>("experience.duration") ?? {
     months: "months",
@@ -36,37 +25,28 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
     year: "year",
   };
 
-  // Datos de experiencia con traducciones
-  const experiences: ExperienceItem[] = [
-    {
-      id: 1,
-      company: "Mentelem",
-      logo: "/logos/logo-Mentelem.png",
-      position: t("experience.jobs.mentelem.position"),
-      type: t("experience.fullTime"),
-      startDate: "Apr 2026",
-      endDate: t("experience.present"),
-      duration: computeDuration("Apr 2026", t("experience.present"), lang, durationLabels),
-      location: t("experience.jobs.mentelem.location"),
-      remote: true,
-      companyUrl: "https://mentelem.com/",
-      description: get<string[]>("experience.jobs.mentelem.description") || [],
-    },
-    {
-      id: 2,
-      company: "ForIT Software Factory",
-      logo: "/logos/icon-forit.svg",
-      position: t("experience.jobs.forit.position"),
-      type: t("experience.partTime"),
-      startDate: "Dec 2025",
-      endDate: "Mar 2026",
-      duration: computeDuration("Dec 2025", "Mar 2026", lang, durationLabels),
-      location: t("experience.jobs.forit.location"),
-      remote: true,
-      companyUrl: "https://forit.ar/",
-      description: get<string[]>("experience.jobs.forit.description") || [],
-    },
-  ];
+  const employmentLabels: Record<EmploymentType, string> = {
+    "full-time": t("experience.fullTime"),
+    "part-time": t("experience.partTime"),
+    freelance: t("experience.freelance"),
+  };
+
+  const workModeLabels: Record<WorkMode, string> = {
+    remote: t("experience.remote"),
+    hybrid: t("experience.hybrid"),
+    "on-site": t("experience.onSite"),
+  };
+
+  const experiences = experience.map((item) => ({
+    ...item,
+    period: buildPeriod({
+      start: item.start,
+      end: item.end,
+      locale: lang,
+      presentLabel: t("experience.present"),
+      labels: durationLabels,
+    }),
+  }));
 
   return (
     <section
@@ -132,7 +112,7 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         {/* Logo (si existe) */}
-                        {exp.logo && (
+                        {exp.logo && exp.companyUrl && (
                           <a
                             href={exp.companyUrl}
                             target="_blank"
@@ -157,18 +137,22 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
                             {exp.position}
                           </h3>
                           <div className="flex items-center gap-2 text-text-secondary mt-1 flex-wrap">
-                            <a
-                              href={exp.companyUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-semibold hover:text-primary transition-colors flex items-center gap-1
-                                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base rounded"
-                            >
-                              {exp.company}
-                              <ExternalLink size={14} />
-                            </a>
+                            {exp.companyUrl ? (
+                              <a
+                                href={exp.companyUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold hover:text-primary transition-colors flex items-center gap-1
+                                           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base rounded"
+                              >
+                                {exp.company}
+                                <ExternalLink size={14} />
+                              </a>
+                            ) : (
+                              <span className="font-semibold">{exp.company}</span>
+                            )}
                             <span className="text-text-muted">·</span>
-                            <span className="text-sm">{exp.type}</span>
+                            <span className="text-sm">{employmentLabels[exp.employmentType]}</span>
                           </div>
                         </div>
                       </div>
@@ -178,22 +162,18 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
                         <div className="flex items-center gap-1.5">
                           <Calendar size={14} className="text-primary" />
                           <span>
-                            {exp.startDate} - {exp.endDate}
+                            {exp.period.start} - {exp.period.end}
                           </span>
-                          <span className="text-text-muted">· {exp.duration}</span>
+                          <span className="text-text-muted">· {exp.period.duration}</span>
                         </div>
 
                         <div className="flex items-center gap-1.5">
                           <MapPin size={14} className="text-primary" />
                           <span>{exp.location}</span>
-                          {exp.remote && (
-                            <>
-                              <span className="text-text-muted">·</span>
-                              <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">
-                                {t("experience.remote")}
-                              </span>
-                            </>
-                          )}
+                          <span className="text-text-muted">·</span>
+                          <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">
+                            {workModeLabels[exp.workMode]}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -205,7 +185,7 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
                       {t("experience.responsibilities")}
                     </h4>
                     <ul className="space-y-2.5">
-                      {exp.description.map((item, idx) => (
+                      {exp.highlights.map((item, idx) => (
                         <li
                           key={idx}
                           className="flex gap-3 text-text-secondary text-sm leading-relaxed group/item"
@@ -229,7 +209,7 @@ const ExperienceComponent: React.FC<ExperienceProps> = () => {
         {/* Call to Action - LinkedIn */}
         <div className="mt-8 text-center md:text-left animate-in fade-in slide-in-from-bottom-2 duration-700 delay-300">
           <a
-            href="https://www.linkedin.com/in/matias-chacon-dev/"
+            href={getSocialUrl(profile, "linkedin")}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-text-secondary hover:text-primary transition-colors font-medium text-sm group no-underline px-4 py-2 hover:bg-text-primary/5 rounded-lg
