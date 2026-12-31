@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useEngine, useRuntime, useRuntimeStore } from "./hooks";
 import { markIntroPlayed } from "./runtime";
-import { SKIP_INTRO_EVENT } from "./events";
+import { REPLAY_INTRO_EVENT, SKIP_INTRO_EVENT } from "./events";
 import type { ThreadsHandle } from "./gl/renderer";
 import { mountCanvas2d, type Canvas2dHandle } from "./canvas2d";
 import styles from "./ThreadsStage.module.css";
@@ -144,17 +144,59 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
     };
     window.addEventListener("pointerdown", skip, { passive: true });
     window.addEventListener("wheel", skip, { passive: true });
-    window.addEventListener("scroll", skip, { passive: true });
+    // Only a real scroll away from the top skips (the tail of a smooth scroll back to the top, which
+    // precedes a replay, must not).
+    const scrolled = (): void => {
+      if (window.scrollY > 8) skip();
+    };
+    window.addEventListener("scroll", scrolled, { passive: true });
     window.addEventListener("keydown", keys);
     window.addEventListener(SKIP_INTRO_EVENT, skip);
     return () => {
       window.removeEventListener(SKIP_INTRO_EVENT, skip);
       window.removeEventListener("pointerdown", skip);
       window.removeEventListener("wheel", skip);
-      window.removeEventListener("scroll", skip);
+      window.removeEventListener("scroll", scrolled);
       window.removeEventListener("keydown", keys);
     };
   }, [store]);
+
+  // "Back to top" can ask for the weave again: wait for the scroll to land, then replay.
+  useEffect(() => {
+    if (!core || core.reducedMotion) return undefined;
+    let cleanup: (() => void) | null = null;
+    const start = (): void => {
+      if (store.get().intro !== "done" || !handleRef.current) return;
+      store.set({ intro: "playing" });
+      handleRef.current.replayIntro();
+    };
+    const replay = (): void => {
+      cleanup?.();
+      if (window.scrollY < 4) {
+        start();
+        return;
+      }
+      const finish = (): void => {
+        cleanup?.();
+        if (window.scrollY < 4) start();
+      };
+      const timer = window.setTimeout(finish, 1600);
+      const onScroll = (): void => {
+        if (window.scrollY < 4) finish();
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      cleanup = () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("scroll", onScroll);
+        cleanup = null;
+      };
+    };
+    window.addEventListener(REPLAY_INTRO_EVENT, replay);
+    return () => {
+      window.removeEventListener(REPLAY_INTRO_EVENT, replay);
+      cleanup?.();
+    };
+  }, [core, store]);
 
   return (
     <div className={styles.stage} aria-hidden="true">
