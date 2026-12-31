@@ -15,10 +15,7 @@ export function stripVersionParam(search: string): string {
 }
 
 /** 2026 -> /v/2026, 2027 -> /. Hash and non-version params are preserved. */
-export function buildVersionUrl(
-  target: SiteVersion,
-  current: LocationParts,
-): string {
+export function buildVersionUrl(target: SiteVersion, current: LocationParts): string {
   const path = target === "2026" ? "/v/2026" : "/";
   return `${path}${stripVersionParam(current.search)}${current.hash}`;
 }
