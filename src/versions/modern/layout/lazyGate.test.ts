@@ -11,12 +11,7 @@ describe("idsForLocation", () => {
   it("needs the target and everything above it for a hash", () => {
     expect(idsForLocation("", "#projects")).toEqual(["projects"]);
     expect(idsForLocation("", "#skills")).toEqual(["projects", "experience", "skills"]);
-    expect(idsForLocation("", "#contact")).toEqual([
-      "projects",
-      "experience",
-      "skills",
-      "contact",
-    ]);
+    expect(idsForLocation("", "#contact")).toEqual(["projects", "experience", "skills", "contact"]);
   });
 
   it("needs Projects for a project link", () => {
