@@ -77,6 +77,26 @@ Rules for layout authors:
    with `t` to "draw" a path as the user scrolls.
 5. Add a test next to the layout (`layouts.test.ts` runs every registered layout through the contract).
 
+### Live layout inputs: `revision()` (optional)
+
+A layout is a pure function of `(t, viewport)`, and renderers cache its skeleton until `t`, the
+viewport or the scene changes. If a layout also depends on something that changes outside scroll
+(e.g. a "copy email" tension), attach a `revision` to it. Renderers (WebGL **and** Canvas 2D) fold it
+into their cache key and rebuild the skeleton whenever it changes:
+
+```ts
+let tension = 0;
+export const contactLayout: ThreadLayout = Object.assign(
+  (t: number, vp: Viewport): Skeleton => buildContact(t, vp, tension),
+  { revision: () => tension }
+);
+// when the input changes: update it, then ask for a frame
+core.wake();
+```
+
+`revision()` must be cheap and monotonic-ish (any change of value invalidates); layouts without it
+behave exactly as before (`layoutRevision(layout)` is 0).
+
 ### Syncing HTML with the lanes
 
 Pin labels by **sharing the geometry**, not by reading the GPU: export a `xxxGeometry(vp)` and
@@ -88,6 +108,33 @@ property: the engine's smoothed progress is written once per frame with `useFram
   opacity: clamp(0, calc((var(--t) - var(--at)) * 16), 1);
 }
 ```
+
+### Section metrics, active section, anchors
+
+- `FrameInfo.metrics` is the cached document-space geometry of `FrameInfo.sections` (`id`, `top`,
+  `height`, `progress`), measured on resize / `ResizeObserver` / fonts, never per frame.
+- `activeSectionIndex(metrics, scrollY, vh)` (`scene.ts`) is the section the reader is _in_: the last
+  one whose top is above a probe line 40 % down the viewport. The nav uses it, so short sections are
+  current as soon as their heading is comfortably on screen (the scene blend is for threads, not for
+  "where am I").
+- Anchor jumps land **exactly on the section top** (so `"enter"` progress is 1 and the threads are in
+  that section's configuration). Give every section at least `var(--nav-h) + var(--s-5)` of top
+  padding so its heading never sits under the fixed nav.
+- Pinned sections that place labels over lanes should budget their vertical space (nav, title, label
+  rows) from one geometry function shared with the layout. See `howGeometry` / `howAnchors`: labels
+  have reserved slots, so they cannot collide with the nav, the title, each other or a thread at any
+  viewport; `howIWork.test.ts` checks it over a grid of viewports.
+- Ribbons crease where the centerline bends tighter than their own half-width. Keep sways small for
+  the lane's `hw` (`maxFoldFreeAmplitude` in `layouts/hero.ts` is the reusable bound).
+
+## Window events
+
+| Constant             | Effect                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SKIP_INTRO_EVENT`   | Fast-forwards a running intro (any key / click / real scroll does the same).                                                                                            |
+| `REPLAY_INTRO_EVENT` | Re-weaves the hero name (e.g. from a "back to top" link). Waits up to 1.6 s for the scroll to reach the top; ignored with reduced motion and in the Canvas 2D fallback. |
+
+Both live in `engine/events.ts`; dispatch with `window.dispatchEvent(new Event(NAME))`.
 
 ## Frame loop & performance rules
 
@@ -101,5 +148,11 @@ property: the engine's smoothed progress is written once per frame with `useFram
 - Adaptive tier (`quality.ts`): median frame time over 45-frame windows; 2 slow windows → lower thread
   count/segments/DPR; never upgrades again after a downgrade. Idle (nothing moving 2.5 s) → 30 fps.
 - Canvas 2D fallback: redraws only when the scene changed, at most 30 fps, no filters, batched strokes.
+  Pluck works here too (same string field, one string per drawn thread, plucked strings re-stroked in
+  cream); a resting mouse costs nothing, only a moving pointer or a finger wakes the simulation.
+- Intro: starts right after the first paint (the WebGL chunk is fetched in parallel), waits at most
+  350 ms for the display font, is skipped by any key / pointer / wheel / scroll away from the top,
+  plays once per session (also when skipped), and has a 2.6 s hard failsafe so a stalled GPU never
+  holds the hero back.
 - Debug: `?debug=perf` shows a p50/p90/p99 readout (separate 1 kB chunk, only fetched with the flag).
   `?gl=0` forces the Canvas 2D fallback. `?intro=0` skips the intro.
