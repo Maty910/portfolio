@@ -25,6 +25,42 @@ describe("sectionProgress", () => {
   });
 });
 
+describe("track progress (enter-aware)", () => {
+  const tall: SectionMetrics = { id: "exp", top: 5000, height: 2800, progress: "track" };
+  const short: SectionMetrics = { id: "edu", top: 8000, height: 600, progress: "track" };
+
+  it("is negative while the section enters, -1 one viewport below and 0 at the top", () => {
+    expect(sectionProgress(tall, 5000 - VH, VH)).toBe(-1);
+    expect(sectionProgress(tall, 5000 - VH * 2, VH)).toBe(-1);
+    expect(sectionProgress(tall, 5000 - VH / 2, VH)).toBeCloseTo(-0.5);
+    expect(sectionProgress(tall, 5000, VH)).toBe(0);
+  });
+
+  it("then runs 0 -> 1 over height - viewport (tall) or height (short) and clamps", () => {
+    expect(sectionProgress(tall, 5000 + 900, VH)).toBeCloseTo(0.5);
+    expect(sectionProgress(tall, 9999, VH)).toBe(1);
+    expect(sectionProgress(short, 8300, VH)).toBeCloseTo(0.5);
+  });
+
+  it("is continuous at the top and monotonic", () => {
+    let prev = -Infinity;
+    for (let y = 5000 - VH; y <= 5000 + 2000; y += 25) {
+      const p = sectionProgress(tall, y, VH);
+      expect(p).toBeGreaterThanOrEqual(prev);
+      prev = p;
+    }
+    expect(Math.abs(sectionProgress(tall, 4999, VH))).toBeLessThan(0.01);
+    expect(Math.abs(sectionProgress(tall, 5001, VH))).toBeLessThan(0.01);
+  });
+
+  it("flows through the scene: the entering layout sees t < 0 while it morphs in", () => {
+    const list: SectionMetrics[] = [{ id: "hero", top: 0, height: 1000, progress: "exit" }, tall];
+    const scene = computeScene(list, 5000 - VH / 2, VH);
+    expect(scene.to).toBe(1);
+    expect(scene.tTo).toBeCloseTo(-0.5);
+  });
+});
+
 describe("computeScene", () => {
   it("is empty-safe", () => {
     expect(computeScene([], 100, VH).blend).toBe(0);
