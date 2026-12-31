@@ -65,8 +65,11 @@ All sections register a layout via the contract in `engine/README.md`. Same fiel
 HTML is always the real content (SEO, a11y); the threads are decorative (`aria-hidden`).
 
 - **Hero** (done): loose parallel field, one lane owning every thread; pluckable; name woven in the intro.
-- **How I work** (done): pinned, scrubbed. Trunk (Odin) → fork into 5 lanes (`p27/*`) with labels → Hemogram
-  claims band crossing the lanes → gate (Heimdall, ember) → merge `feat/portfolio-2027` → Saga. Commit
+- **How I work** (done, polished): pinned, scrubbed. Trunk (Odin) → fork into 5 lanes (`p27/*`) with labels → Hemogram
+  claims band crossing the lanes → gate (Heimdall, ember) → merge `feat/portfolio-2027` → Saga. Every label has a reserved slot
+  (nav → title → lane label → lanes → Hemogram label; Heimdall / Saga stacked in the column right of the
+  gate), budgeted from the viewport so nothing collides at any size; short or narrow viewports drop
+  secondary lines (lane duty, stats) instead of overlapping. Commit
   count computed at build time (`__P27_COMMITS__`), omitted when git is unavailable. On phones the labels
   shrink to names and a caption block narrates the current beat.
 - **Projects** (stub registered: three loose strands): the thread becomes a **spool**: each project is a
