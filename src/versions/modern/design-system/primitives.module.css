@@ -1,0 +1,96 @@
+.action {
+  --pad-x: var(--s-5);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding: 0 var(--pad-x);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--d-fast) var(--ease-out),
+    background-color var(--d-base) var(--ease-out),
+    border-color var(--d-base) var(--ease-out);
+}
+
+.primary {
+  background: var(--c-violet);
+  border-color: var(--c-violet);
+}
+
+.ghost {
+  background: transparent;
+}
+
+/* The knot: a small bead that travels to the right on hover, like a bead on a string. */
+.knot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.action:active {
+  transform: scale(0.97);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover .knot {
+    transform: translateX(5px);
+  }
+  .primary:hover {
+    background: var(--c-indigo);
+    border-color: var(--c-indigo);
+  }
+  .ghost:hover {
+    border-color: var(--fg);
+    background: oklch(0.98 0.023 98 / 0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .knot {
+    transition: none;
+  }
+  .action:active {
+    transform: none;
+  }
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-h2);
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--fg);
+  text-transform: uppercase;
+}
