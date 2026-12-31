@@ -3,6 +3,7 @@ import { execSync as nodeExecSync } from "node:child_process";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { COMMIT_COUNT_COMMAND } from "./src/versions/modern/lib/buildInfo";
 
 type ExecSync = (
   command: string,
@@ -11,18 +12,19 @@ type ExecSync = (
 const execSync = nodeExecSync as ExecSync;
 
 /**
- * Commits on this branch vs main, computed at build time (the 2027 "How I work" section is the
- * case study of its own build). Returns "" when git or `main` is unavailable on the deploy host;
- * the UI then simply omits the number. Never hard-code it.
+ * Commits of the 2027 rebuild (since the fixed base commit), computed at build time (the 2027
+ * "How I work" section is the case study of its own build). Never hard-code the number.
+ * Returns "" when git is unavailable or the base commit is missing (typical shallow deploy clone:
+ * `rev-list` fails with "bad revision"); the UI then simply omits the number. A shallow clone that
+ * still contains the base counts correctly, so shallowness itself is not a reason to omit.
  */
-function countBranchCommits(): string {
-  try {
-    return execSync("git rev-list --count main..HEAD", {
-      stdio: ["ignore", "pipe", "ignore"],
-      timeout: 5000,
-    })
+function countRebuildCommits(): string {
+  const run = (command: string): string =>
+    execSync(command, { stdio: ["ignore", "pipe", "ignore"], timeout: 5000 })
       .toString()
       .trim();
+  try {
+    return run(COMMIT_COUNT_COMMAND);
   } catch {
     return "";
   }
@@ -31,7 +33,7 @@ function countBranchCommits(): string {
 // https://viteplus.dev/config/
 export default defineConfig({
   define: {
-    __P27_COMMITS__: JSON.stringify(countBranchCommits()),
+    __P27_COMMITS__: JSON.stringify(countRebuildCommits()),
   },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
   build: {
