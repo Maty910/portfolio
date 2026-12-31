@@ -8,7 +8,7 @@ import {
 } from "./lazyGate";
 import { loaders } from "./lazySections";
 
-const PREFETCH_ORDER: readonly LazyId[] = ["projects", "experience", "skills", "contact"];
+const PREFETCH_ORDER: readonly LazyId[] = ["projects", "experience", "skills", "contact", "finale"];
 
 type IdleHost = {
   requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
@@ -54,8 +54,9 @@ function alignWhenSettled(
 }
 
 /**
- * The lazy-section gate for the page: arms whatever the URL targets, prefetches every chunk when
- * the browser is idle, and arms (and re-aligns to) a section when an in-page link points at it.
+ * The lazy-section gate for the page: arms whatever the URL targets, fetches and renders every
+ * chunk one after another when the browser is idle (and all at once on the first Tab), and arms
+ * (and re-aligns to) a section when an in-page link points at it.
  */
 export function useLazyGate(): LazyGate {
   const [gate] = useState<LazyGate>(() => {
@@ -89,7 +90,9 @@ export function useLazyGate(): LazyGate {
     document.addEventListener("click", onClick);
     window.addEventListener("hashchange", onHash);
 
-    // Prefetch the chunks one at a time while the browser has nothing better to do.
+    // Fetch each chunk, then render it, one at a time while the browser has nothing better to do.
+    // Rendering on idle (not only on approach) keeps the whole page in the DOM within moments of
+    // load: crawlers and screen readers never scroll, and Tab must find every control.
     let cancelled = false;
     let cancelIdle = (): void => {};
     const queue = [...PREFETCH_ORDER];
@@ -98,18 +101,31 @@ export function useLazyGate(): LazyGate {
       if (cancelled || !id) return;
       void loaders[id]().then(
         () => {
-          cancelIdle = whenIdle(next, 3000);
+          if (cancelled) return;
+          cancelIdle = whenIdle(() => {
+            gate.arm([id]);
+            next();
+          }, 3000);
         },
         () => undefined
       );
     };
     cancelIdle = whenIdle(next, 4000);
 
+    // Keyboard users: do not make them wait for the idle chain to reach the controls below.
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Tab") return;
+      window.removeEventListener("keydown", onKey);
+      gate.armAll();
+    };
+    window.addEventListener("keydown", onKey);
+
     return () => {
       cancelled = true;
       cancelIdle();
       document.removeEventListener("click", onClick);
       window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("keydown", onKey);
     };
   }, [gate]);
 
