@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { useSiteVersion } from "../useSiteVersion";
@@ -21,8 +21,12 @@ function memoryStore(initial: SiteVersion | null = null): VersionStore {
 }
 
 function Probe({ store }: { store: VersionStore }) {
-  api = useSiteVersion(store);
-  return <span data-testid="version">{api.version}</span>;
+  const current = useSiteVersion(store);
+  // Expose the latest API to the test body (assigning during render is a side effect).
+  useEffect(() => {
+    api = current;
+  });
+  return <span data-testid="version">{current.version}</span>;
 }
 
 function mount(store: VersionStore) {
