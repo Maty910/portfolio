@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { resolveVersion } from "./resolveVersion";
 import { isSiteVersion, type SiteVersion } from "./version";
@@ -53,8 +53,13 @@ function canAnimate(): boolean {
 export function useSiteVersion(store: VersionStore = localVersionStore) {
   const [version, setVersion] = useState<SiteVersion>(() => readCurrent(store));
 
-  useEffect(() => {
+  // Layout effect: classic's CSS is scoped to html[data-site-version="2026"], so the attribute must
+  // be in place before the browser paints the newly rendered version.
+  useLayoutEffect(() => {
     document.documentElement.dataset.siteVersion = version;
+  }, [version]);
+
+  useEffect(() => {
     // Stamp the current entry so a bare "/" shown from storage is still "that version" via history.
     if (stateVersion(window.history.state) !== version) {
       window.history.replaceState(withVersion(window.history.state, version), "");
