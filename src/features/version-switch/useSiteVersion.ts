@@ -37,11 +37,7 @@ export function useSiteVersion(store: VersionStore = localVersionStore) {
     (next: SiteVersion) => {
       if (next === version) return;
       store.write(next);
-      window.history.pushState(
-        null,
-        "",
-        buildVersionUrl(next, window.location),
-      );
+      window.history.pushState(null, "", buildVersionUrl(next, window.location));
       if (canAnimate()) {
         document.startViewTransition(() => {
           flushSync(() => setVersion(next));
@@ -50,7 +46,7 @@ export function useSiteVersion(store: VersionStore = localVersionStore) {
         setVersion(next);
       }
     },
-    [store, version],
+    [store, version]
   );
 
   return { version, switchTo };
