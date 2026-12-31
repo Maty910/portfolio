@@ -1,0 +1,647 @@
+/*
+ * Education + Skills: the loom.
+ * Rows (education) are the weft; the four skill columns are the warp. The geometry numbers
+ * (--lx --lw --pw --col --gap) come from `loomGeometry()` in the engine layout, so the WebGL
+ * warp cables rest exactly behind the warp threads drawn here.
+ * Everything that moves is transform / opacity (plus a one-off clip-path on titles).
+ */
+.section {
+  position: relative;
+  z-index: 1;
+  padding: var(--s-9) 0 var(--s-9);
+}
+
+.head,
+.loom {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.head {
+  display: grid;
+  gap: var(--s-5);
+  margin-bottom: var(--s-8);
+}
+
+.lead {
+  margin: 0;
+  max-width: 34ch;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* ---- Rows: the weft ------------------------------------------------------------------- */
+.rows {
+  position: relative;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9.75rem minmax(0, 1fr);
+  column-gap: var(--s-5);
+  padding: var(--s-5) 0 var(--s-7);
+}
+
+/* The thread of the row: a hairline scaffold that is always there, a lit line drawn across when
+   the row arrives, and a bright comet that rides the drawing. */
+.weft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+}
+
+.weftBase,
+.weftLit {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+}
+
+.row[data-kind="degree"] .weftBase,
+.row[data-kind="degree"] .weftLit {
+  height: 2px;
+}
+
+.weftBase {
+  background: var(--line);
+}
+
+.weftLit {
+  background: linear-gradient(90deg, var(--c-violet), var(--c-lavender) 72%, var(--c-cream));
+  opacity: 0.5;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform 1100ms var(--ease-out) 60ms,
+    opacity var(--d-base) var(--ease-out);
+}
+
+.row[data-in] .weftLit {
+  transform: scaleX(1);
+}
+
+.row[data-active] .weftLit,
+.row[data-lit] .weftLit {
+  opacity: 1;
+}
+
+.comet {
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent calc(100% - 140px), var(--c-cream));
+  border-radius: 2px;
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+.row[data-in] .comet {
+  animation: shuttle 1200ms var(--ease-out) 60ms both;
+}
+
+@keyframes shuttle {
+  from {
+    opacity: 1;
+    transform: translateX(-100%);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+/* Crossings with the four warp threads. Only drawn when the warp is beside the rows. */
+.node {
+  --s0: calc(0.5 + var(--n) * 1.1);
+  display: none;
+  position: absolute;
+  top: 0.5px;
+  left: calc(100% - var(--pw) + var(--col) * var(--c) + 10px);
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--c-cream);
+  opacity: calc(0.16 + var(--n) * 0.84);
+  transform: scale(var(--s0));
+}
+
+.row[data-active] .node[data-linked] {
+  animation: knot 620ms var(--ease-out) calc(var(--c) * 70ms);
+}
+
+@keyframes knot {
+  40% {
+    transform: scale(calc(var(--s0) * 2.1));
+  }
+}
+
+/* ---- Row text ---------------------------------------------------------------------------- */
+.meta {
+  grid-column: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  padding-top: 0.45em;
+}
+
+.years {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.kind {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.body {
+  grid-column: 2;
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--fg-2);
+  text-wrap: balance;
+  transition: color var(--d-base) var(--ease-out);
+}
+
+.row[data-kind="degree"] .title {
+  font-size: clamp(1.7rem, 1rem + 2vw, 2.9rem);
+  font-weight: 800;
+  font-stretch: 118%;
+}
+
+.row[data-active] .title {
+  color: var(--fg);
+}
+
+.titleText {
+  display: inline-block;
+}
+
+.inst {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+.where {
+  color: var(--fg-3);
+}
+
+/* What this row fed: matched skills bright, anything else the course listed, dim and clamped. */
+.fed {
+  margin: var(--s-1) 0 0;
+  max-width: 60ch;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fedLabel {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+}
+
+.fedMatched {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.cert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  margin-top: var(--s-2);
+  padding: 0 var(--s-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--d-fast) var(--ease-out),
+    background-color var(--d-base) var(--ease-out),
+    border-color var(--d-base) var(--ease-out);
+}
+
+.bead {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.cert:active {
+  transform: scale(0.97);
+}
+
+.cert:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Text arrives behind the thread: nothing shows before its row has been woven. */
+.meta,
+.inst,
+.fed,
+.cert {
+  opacity: 0;
+  transition:
+    opacity var(--d-reveal) var(--ease-out) calc(280ms + var(--k, 0) * var(--stagger)),
+    transform var(--d-fast) var(--ease-out),
+    background-color var(--d-base) var(--ease-out),
+    border-color var(--d-base) var(--ease-out);
+}
+.inst {
+  --k: 1;
+}
+.fed {
+  --k: 2;
+}
+.cert {
+  --k: 3;
+}
+
+.titleText {
+  clip-path: inset(-0.2em 100% -0.2em 0);
+  transition: clip-path 760ms var(--ease-out) 220ms;
+}
+
+.row[data-in] .meta,
+.row[data-in] .inst,
+.row[data-in] .fed,
+.row[data-in] .cert {
+  opacity: 1;
+}
+
+.row[data-in] .titleText {
+  clip-path: inset(-0.2em 0 -0.2em 0);
+}
+
+/* ---- Skills panel: the warp ------------------------------------------------------------ */
+.panel {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--s-8);
+}
+
+.cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6) var(--s-5);
+}
+
+.cat {
+  min-width: 0;
+}
+
+.catTitle {
+  margin: 0 0 var(--s-2);
+  padding-left: 26px;
+  min-height: 2.6em;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+  text-wrap: balance;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One skill = one short string with its word hanging on it. */
+.skill {
+  --k: 0;
+  --w: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  min-height: 44px;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: opacity var(--d-base) var(--ease-out);
+}
+
+/* The thread itself (rest position) and the knot where the word hangs. */
+.skill::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 10px;
+  width: 1px;
+  background: oklch(0.78 0.12 290 / 0.34);
+  pointer-events: none;
+}
+.skill::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--c-violet-hi);
+  pointer-events: none;
+  transition: background-color var(--d-base) var(--ease-out);
+}
+
+.skill[data-fed]::before {
+  background: var(--c-cream);
+}
+
+/* The bowed string: a static path scaled sideways by the signed displacement `--k`. */
+.string {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform: scaleX(var(--k));
+}
+
+.bow {
+  fill: none;
+  stroke: var(--c-cream);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+
+/* The word: a light cut and, stacked on it, a heavy cut whose opacity is the weight (`--w`).
+   Opacity is compositor-only, so the weight "oscillates" without a single relayout. */
+.word {
+  display: grid;
+  grid-column: 2;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.72rem + 0.5vw, 1.2rem);
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  color: var(--fg);
+  text-shadow:
+    0 0 12px var(--bg),
+    0 0 4px var(--bg);
+  transform: translateX(calc(var(--k) * 4px));
+}
+
+.light {
+  grid-area: 1 / 1;
+}
+
+.word::after {
+  content: attr(data-t);
+  content: attr(data-t) / "";
+  grid-area: 1 / 1;
+  font-weight: 800;
+  /* 85.5% makes the heavy cut exactly as wide as the light one (measured over the word list),
+     so the crossfade thickens the letters in place instead of ghosting them sideways. */
+  font-stretch: 85.5%;
+  opacity: var(--w);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ---- Soft skills ------------------------------------------------------------------------- */
+.soft {
+  margin-top: var(--s-6);
+}
+
+.softList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0;
+  padding: 0 0 0 28px;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+.softList li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 32px;
+}
+
+.softList li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-indigo);
+}
+
+/* ---- Phones: intentional reflow --------------------------------------------------------------
+   Rows are single column (years above the title); the four warp columns become four harps whose
+   short strings wrap like words. Tap a string to pluck it. */
+@media (max-width: 639px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s-2);
+  }
+  .meta {
+    grid-column: 1;
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-3);
+    padding-top: 0;
+  }
+  .body {
+    grid-column: 1;
+  }
+  .cats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skills {
+    gap: 0 var(--s-4);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Wide and tall: the panel is sticky beside the rows, the weft runs through it ------------ */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .head,
+  .loom {
+    width: var(--lw);
+    max-width: none;
+    margin-left: var(--lx);
+    margin-right: 0;
+    padding-inline: 0;
+  }
+
+  .loom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--pw);
+    column-gap: var(--gap);
+    align-items: start;
+  }
+
+  .weft {
+    width: calc(100% + var(--gap) + var(--pw));
+  }
+
+  .node {
+    display: block;
+  }
+
+  .panel {
+    position: sticky;
+    top: calc(var(--nav-h, 72px) + var(--s-6));
+    margin-top: 0;
+  }
+
+  .cats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .skills {
+    display: block;
+  }
+
+  .skill {
+    min-height: 2rem;
+  }
+
+  .softList {
+    padding-left: 26px;
+  }
+
+  /* Active row: the skills it fed keep their weight, the rest step back. */
+  .panel[data-linking] .skill:not([data-fed]) {
+    opacity: 0.5;
+  }
+}
+
+@media (pointer: coarse) {
+  .skill {
+    min-height: 44px;
+  }
+}
+
+/* Fine pointers only: hover is a pluck, not a state, so there is nothing sticky on touch. */
+@media (hover: hover) and (pointer: fine) {
+  .cert:hover {
+    border-color: var(--fg);
+    background: oklch(0.98 0.023 98 / 0.06);
+  }
+  .cert:hover .bead {
+    transform: translateX(5px);
+  }
+}
+
+/* ---- Reduced motion: a still cloth. Threads drawn, text shown, no ringing; hover/focus on a
+   row still marks the skills it fed with a static weight. ---------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .weftLit {
+    transform: none;
+    transition: none;
+  }
+  .comet {
+    display: none;
+  }
+  .meta,
+  .inst,
+  .fed,
+  .cert {
+    opacity: 1;
+    transition: none;
+  }
+  .titleText {
+    clip-path: none;
+    transition: none;
+  }
+  .row[data-active] .node[data-linked] {
+    animation: none;
+  }
+  .title,
+  .skill,
+  .skill::before,
+  .cert,
+  .bead {
+    transition: none;
+  }
+  .cert:active {
+    transform: none;
+  }
+  .string {
+    display: none;
+  }
+  .skill[data-fed] .word::after {
+    opacity: 1;
+  }
+}
