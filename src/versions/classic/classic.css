@@ -537,6 +537,7 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
   --color-javascript: #f7df1e;
   --color-figma: #f24e1e;
   --color-canva: #00c4cc;
+  --color-nextjs: var(--text-primary);
 
   /* Tech Stack - Backend */
   --color-express: #888888;
@@ -544,6 +545,8 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
   --color-sqlite: #0f80cc;
   --color-json: #f7df1e;
   --color-solidity: #363636;
+  --color-django: #44b78b;
+  --color-graphql: #e10098;
 
   /* Tech Stack - Tools */
   --color-git: #f05032;
@@ -551,6 +554,9 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
   --color-vscode: #007acc;
   --color-postman: #ff6c37;
   --color-netlify: #00c7b7;
+
+  /* Tech Stack - AI Agents */
+  --color-claude: #d97757;
 
   /* Social Networks */
   --color-linkedin: #0a66c2;
