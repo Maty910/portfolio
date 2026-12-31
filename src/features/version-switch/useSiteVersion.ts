@@ -39,9 +39,13 @@ export function useSiteVersion(store: VersionStore = localVersionStore) {
       store.write(next);
       window.history.pushState(null, "", buildVersionUrl(next, window.location));
       if (canAnimate()) {
-        document.startViewTransition(() => {
+        const transition = document.startViewTransition(() => {
           flushSync(() => setVersion(next));
         });
+        // A second click while one is running skips the first (AbortError): not an error.
+        const ignore = (): void => undefined;
+        transition.ready.catch(ignore);
+        transition.finished.catch(ignore);
       } else {
         setVersion(next);
       }
