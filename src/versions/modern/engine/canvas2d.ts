@@ -2,8 +2,11 @@ import type { EngineCore, FrameInfo } from "./core";
 import { hash01, lerp } from "./math";
 import {
   evalThread,
+  laneForSlot,
   layoutRevision,
   morphAmount,
+  TONES,
+  toneRgb,
   type Skeleton,
   type ThreadPoint,
 } from "./threads/skeleton";
@@ -30,6 +33,8 @@ const STEPS = 36;
 const NODES = STEPS + 1;
 /** Below this energy the strings are at rest and the simulation sleeps (matches the GL path). */
 const SIM_SLEEP_ENERGY = 4;
+/** Tone is quantised to this many steps so threads can share strokes. */
+const TONE_BUCKETS = 24;
 const BG = "oklch(0.13 0.02 290)";
 
 export function threadsForDevice(mobile: boolean, cores: number): number {
@@ -69,6 +74,8 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   let w = 0;
   let h = 0;
   let dpr = 0;
+  const batches = new Map<number, number[]>();
+  const threadOpacity = new Float32Array(count);
   let sa: Skeleton | null = null;
   let sb: Skeleton | null = null;
   const pa: ThreadPoint = { x: 0, y: 0 };
@@ -90,9 +97,11 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     const { scene, sections, viewport } = f;
     const a = sections[scene.from];
     const b = sections[scene.to];
-    sa = a.layout(scene.tFrom, viewport);
-    sb = scene.from === scene.to ? sa : b.layout(scene.tTo, viewport);
-    const intensity = lerp(sa.fx.intensity, sb.fx.intensity, scene.blend);
+    const skA = a.layout(scene.tFrom, viewport);
+    const skB = scene.from === scene.to ? skA : b.layout(scene.tTo, viewport);
+    sa = skA;
+    sb = skB;
+    const intensity = lerp(skA.fx.intensity, skB.fx.intensity, scene.blend);
 
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = BG;
@@ -101,17 +110,43 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
 
-    // Batched: two colour groups x (halo + core) = 4 stroke calls for the whole field.
-    for (let group = 0; group < 2; group += 1) {
-      const hue = group === 0 ? "124, 58, 237" : "99, 83, 242";
+    // Per-thread look: lane tone / opacity (blended like the GL path), default = violet/indigo.
+    batches.forEach((list) => {
+      list.length = 0;
+    });
+    for (let i = 0; i < count; i += 1) {
+      const slot = (i + 0.5) / count;
+      const base = i % 2 === 0 ? TONES.violet : TONES.indigo;
+      const la = laneForSlot(skA, slot);
+      const lb = skA === skB ? la : laneForSlot(skB, slot);
+      const tone = lerp(la.tone ?? base, lb.tone ?? base, scene.blend);
+      const opacity = lerp(la.opacity ?? 1, lb.opacity ?? 1, scene.blend);
+      threadOpacity[i] = opacity;
+      if (opacity < 0.004) continue; // a hidden lane draws nothing
+      const bucket = Math.round(tone * TONE_BUCKETS) * 16 + Math.round(opacity * 8);
+      let list = batches.get(bucket);
+      if (!list) {
+        list = [];
+        batches.set(bucket, list);
+      }
+      list.push(i);
+    }
+
+    // Batched by (tone, opacity): the default field is two groups x (halo + core) = 4 strokes.
+    batches.forEach((list, bucket) => {
+      if (list.length === 0) return;
+      const tone = Math.floor(bucket / 16) / TONE_BUCKETS;
+      const opacity = (bucket % 16) / 8;
+      const [r, g, bl] = toneRgb(tone);
+      const hue = `${Math.round(r)}, ${Math.round(g)}, ${Math.round(bl)}`;
       ctx.beginPath();
-      for (let i = group; i < count; i += 2) {
+      for (const i of list) {
         const slot = (i + 0.5) / count;
         for (let s = 0; s <= STEPS; s += 1) {
           const u = s / STEPS;
-          evalThread(sa, slot, u, pa);
+          evalThread(skA, slot, u, pa);
           if (scene.blend > 0) {
-            evalThread(sb, slot, u, pb);
+            evalThread(skB, slot, u, pb);
             const m = morphAmount(scene.blend, u, jitter[i]);
             pa.x = lerp(pa.x, pb.x, m);
             pa.y = lerp(pa.y, pb.y, m);
@@ -121,13 +156,13 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
           else ctx.lineTo(pa.x, pa.y);
         }
       }
-      ctx.strokeStyle = `rgba(${hue}, ${0.09 * intensity})`;
+      ctx.strokeStyle = `rgba(${hue}, ${0.09 * intensity * opacity})`;
       ctx.lineWidth = 5;
       ctx.stroke();
-      ctx.strokeStyle = `rgba(${hue}, ${0.6 * intensity})`;
+      ctx.strokeStyle = `rgba(${hue}, ${0.6 * intensity * opacity})`;
       ctx.lineWidth = 1.1;
       ctx.stroke();
-    }
+    });
 
     if (simAwake) drawPlucked(intensity, scene.blend);
   };
@@ -136,6 +171,7 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   const drawPlucked = (intensity: number, blend: number): void => {
     if (!sa || !sb) return;
     for (let i = 0; i < count; i += 1) {
+      if (threadOpacity[i] < 0.004) continue;
       let peak = 0;
       const row = i * NODES;
       for (let s = 0; s < NODES; s += 1) peak = Math.max(peak, Math.abs(sim.y[row + s]));
@@ -155,7 +191,7 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
         if (s === 0) ctx.moveTo(pa.x, pa.y);
         else ctx.lineTo(pa.x, pa.y);
       }
-      ctx.strokeStyle = `rgba(252, 249, 232, ${Math.min(0.85, peak * 0.02) * intensity})`;
+      ctx.strokeStyle = `rgba(252, 249, 232, ${Math.min(0.85, peak * 0.02) * intensity * threadOpacity[i]})`;
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
