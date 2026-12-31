@@ -9,11 +9,7 @@ export interface ResolveVersionInput {
 const PATH_PATTERN = /^\/v\/([^/]+)\/?$/;
 
 /** Precedence: path (/v/2026) > query (?v=2026) > stored value > default. */
-export function resolveVersion({
-  pathname,
-  search,
-  stored,
-}: ResolveVersionInput): SiteVersion {
+export function resolveVersion({ pathname, search, stored }: ResolveVersionInput): SiteVersion {
   const fromPath = PATH_PATTERN.exec(pathname)?.[1];
   if (isSiteVersion(fromPath)) return fromPath;
 
