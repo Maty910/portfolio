@@ -37,5 +37,4 @@ function getLocalStorage(): StorageLike | null {
   }
 }
 
-export const localVersionStore: VersionStore =
-  createVersionStore(getLocalStorage());
+export const localVersionStore: VersionStore = createVersionStore(getLocalStorage());
