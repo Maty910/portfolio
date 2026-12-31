@@ -6,18 +6,14 @@
  * @returns Current text being displayed
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from "react";
 
-export const useTypewriter = (
-  words: readonly string[], 
-  speed = 50, 
-  pause = 2000
-): string => {
+export const useTypewriter = (words: readonly string[], speed = 50, pause = 2000): string => {
   const [index, setIndex] = useState(0);
   const [subIndex, setSubIndex] = useState(0);
   const [reverse, setReverse] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  
+
   // ✅ OPTIMIZACIÓN: useRef para evitar memory leaks
   // ✅ FIX: ReturnType<typeof setTimeout> en lugar de NodeJS.Timeout para compatibilidad cross-platform
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,9 +56,12 @@ export const useTypewriter = (
       return;
     }
 
-    timeoutRef.current = setTimeout(() => {
-      setSubIndex((prev) => prev + 1);
-    }, speed + (Math.random() * 20)); // Pequeña variación para realismo
+    timeoutRef.current = setTimeout(
+      () => {
+        setSubIndex((prev) => prev + 1);
+      },
+      speed + Math.random() * 20
+    ); // Pequeña variación para realismo
 
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
