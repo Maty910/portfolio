@@ -129,6 +129,7 @@ export function ProjectFeature({ project, t, onOpen }: ProjectItemProps) {
       data-item
       data-tier={project.tier}
       data-kind={coverImage(project) ? "photo" : "cover"}
+      data-lines={display.lines.length}
       style={{ "--wide-em": display.wideEm } as ItemStyle}
     >
       <Title project={project} display={display} onOpen={onOpen} />
