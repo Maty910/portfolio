@@ -1,5 +1,5 @@
 import type { MutableRefObject } from "react";
-import { getContent } from "../../../../content";
+import { getProfile } from "../../../../content/profile";
 import { useLanguage } from "../../../../features/i18n";
 import { ThreadLink } from "../../design-system/primitives";
 import { heroLayout } from "../../engine/layouts";
@@ -15,7 +15,7 @@ export interface HeroProps {
 
 export function Hero({ nameLines }: HeroProps) {
   const { lang } = useLanguage();
-  const { profile } = getContent(lang);
+  const profile = getProfile(lang);
   const t = strings[lang];
   const { intro } = useRuntime();
   const sectionRef = useThreadSection({ id: "top", layout: heroLayout, progress: "exit" });
