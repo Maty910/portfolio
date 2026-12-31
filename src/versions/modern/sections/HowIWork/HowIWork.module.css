@@ -24,9 +24,15 @@
   pointer-events: none;
 }
 
+/* The title never outgrows the stage height; the layout budgets its bottom edge from the same
+   formula (howTitleSize), so lane labels can never run into it. */
+.title {
+  font-size: var(--title-size, var(--t-h2));
+}
+
 .lead {
   margin: 0;
-  max-width: 36ch;
+  max-width: min(30ch, 31vw);
   font-size: var(--t-body);
   line-height: 1.45;
   color: var(--fg-2);
@@ -51,9 +57,11 @@
   gap: 2px;
   opacity: var(--seen);
   transform: translate(var(--tx, 0), calc(var(--ty, 0%) + (1 - var(--seen)) * 10px));
+  /* Knocks the claims hairline and stray thread glow out from behind the text. */
   text-shadow:
     0 0 14px var(--bg),
-    0 0 4px var(--bg);
+    0 0 8px var(--bg),
+    0 0 3px var(--bg);
 }
 
 .node[data-place="above"] {
@@ -69,11 +77,6 @@
   --tx: -50%;
   text-align: center;
   justify-items: center;
-}
-.node[data-place="belowEnd"] {
-  --tx: -100%;
-  text-align: right;
-  justify-items: end;
 }
 
 .nodeName {
@@ -94,6 +97,15 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--fg);
+}
+
+.nodeTag {
+  margin-left: 0.75em;
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
 }
 
 .nodeVerb {
@@ -121,24 +133,19 @@
 .node[data-kind="lane"] {
   max-width: min(26rem, 28vw);
 }
-.node[data-kind="odin"] {
-  max-width: 13rem;
-}
-.node[data-kind="gate"] {
-  max-width: 14rem;
-}
-.node[data-kind="saga"] {
-  max-width: 10rem;
-}
-.node[data-kind="merge"] {
-  max-width: 17rem;
-}
 .node[data-kind="claims"] {
   max-width: 14rem;
 }
 .node[data-kind="lane"] .nodeDuty {
   display: -webkit-box;
   -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Heimdall and Saga sit in stacked fixed-height slots (see HEIMDALL_H in the layout): clamp. */
+.node[data-kind="gate"] .nodeDuty {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -169,7 +176,7 @@
   );
   transform-origin: top;
   transform: scaleY(var(--draw));
-  opacity: calc(var(--draw) * 0.4);
+  opacity: calc(var(--draw) * 0.34);
   pointer-events: none;
 }
 
@@ -243,6 +250,10 @@
   .nodeMono {
     font-size: 0.625rem;
   }
+  .node[data-kind="gate"] .nodeName,
+  .node[data-kind="saga"] .nodeName {
+    font-size: 0.82rem;
+  }
   .node[data-kind="lane"] {
     max-width: 8.25rem;
   }
@@ -272,15 +283,6 @@
     max-width: 38ch;
   }
   .hint {
-    display: none;
-  }
-}
-
-@media (min-width: 760px) and (max-width: 1100px) {
-  .node {
-    max-width: 15rem;
-  }
-  .node[data-kind="lane"] .nodeDuty {
     display: none;
   }
 }
