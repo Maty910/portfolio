@@ -12,6 +12,11 @@ type LangContext = {
   get: <T = unknown>(key: string) => T | undefined;
 };
 
+const DOCUMENT_TITLES: Record<Lang, string> = {
+  es: "Matías Chacón | Desarrollador Full Stack",
+  en: "Matías Chacón | Full Stack Developer",
+};
+
 // eslint-disable-next-line react-refresh/only-export-components
 export const LanguageContext = createContext<LangContext | undefined>(undefined);
 
@@ -49,6 +54,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       if (typeof document !== "undefined") {
         document.documentElement.lang = lang;
+        document.title = DOCUMENT_TITLES[lang];
       }
     } catch {
       // Error al modificar el DOM
