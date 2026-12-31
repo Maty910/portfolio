@@ -1,0 +1,86 @@
+.projects {
+  --rail-x: max(18px, calc(var(--gutter) * 0.55));
+  --rail-pad: calc(var(--rail-x) + clamp(2.25rem, 4.4vw, 5rem));
+  position: relative;
+  z-index: 1;
+  padding: 0 var(--gutter) var(--s-9) var(--rail-pad);
+}
+
+/* Zero-size marker: the measured x of the thread's rail (the layout reads it). */
+.rail {
+  position: absolute;
+  top: 0;
+  left: var(--rail-x);
+  width: 0;
+  height: 0;
+}
+
+/* The header is where the loose field gathers onto the rail. */
+.head {
+  display: grid;
+  align-content: end;
+  gap: var(--s-5);
+  min-height: min(78svh, 52rem);
+  padding-block: calc(var(--nav-h, 72px) + var(--s-8)) var(--s-8);
+  pointer-events: none;
+}
+
+.head > * {
+  pointer-events: auto;
+  width: fit-content;
+}
+
+.lead {
+  margin: 0;
+  max-width: 30ch;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--fg-2);
+  text-wrap: balance;
+  text-shadow: 0 0 18px var(--bg);
+}
+
+.list {
+  display: grid;
+  max-width: 120rem;
+}
+
+.tier {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier[data-tier="selected"] {
+  margin-top: var(--s-6);
+}
+
+.tier[data-tier="archive"] {
+  margin-top: var(--s-8);
+}
+
+/* The archive is wound tight: a quiet caption, hairlines, nothing else competes with the thread. */
+.caption {
+  display: block;
+  padding-bottom: var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+@media (max-width: 759px) {
+  .projects {
+    --rail-x: 10px;
+    --rail-pad: 32px;
+    padding-right: var(--gutter);
+  }
+  .head {
+    min-height: 62svh;
+    padding-bottom: var(--s-7);
+  }
+}
