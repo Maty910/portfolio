@@ -13,4 +13,7 @@ export {
   LANE_LABEL_GAP,
   CLAIMS_GAP,
 } from "./howIWork";
-export { projectsLayout, experienceLayout, skillsLayout, contactLayout } from "./stubs";
+export { projectsLayout } from "./projects";
+export { experienceLayout } from "./experience";
+export { educationSkillsLayout, loomGeometry } from "./educationSkills";
+export { contactLayout, finaleLayout, contactStaticLayout } from "./contact";
