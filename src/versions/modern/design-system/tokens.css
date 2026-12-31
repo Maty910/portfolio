@@ -1,0 +1,107 @@
+/*
+ * HILOS design tokens. Everything on `.hilos` (the modern root) so nothing leaks into the
+ * classic version. OKLCH is the source of truth; hex values in comments are the brand originals.
+ */
+.hilos {
+  /* ---- Color: brand violet / indigo / cream on violet-tinted black ---- */
+  --c-ink-0: oklch(0.13 0.02 290); /* page */
+  --c-ink-1: oklch(0.17 0.03 290); /* raised */
+  --c-ink-2: oklch(0.22 0.04 290); /* hairlines on dark */
+  --c-violet: oklch(0.541 0.247 293); /* #7C3AED */
+  --c-violet-hi: oklch(0.65 0.22 293); /* thread under tension */
+  --c-indigo: oklch(0.555 0.228 280); /* #6353F2 */
+  --c-lavender: oklch(0.78 0.12 290); /* secondary text accents, tinted not gray */
+  --c-cream: oklch(0.98 0.023 98); /* #FCF9E8 */
+  --c-cream-dim: oklch(0.8 0.03 98); /* body secondary: tinted cream */
+  --c-cream-mute: oklch(0.66 0.04 285); /* captions on ink, 4.9:1 on ink-0 */
+  /* The one hot accent: ember. Used ONLY for the Heimdall review gate and the live dot.
+     A single warm point in a cold violet field is where the eye lands; it means "checkpoint". */
+  --c-ember: oklch(0.8 0.15 65);
+
+  --bg: var(--c-ink-0);
+  --fg: var(--c-cream);
+  --fg-2: var(--c-cream-dim);
+  --fg-3: var(--c-cream-mute);
+  --line: oklch(0.98 0.023 98 / 0.14);
+  --line-strong: oklch(0.98 0.023 98 / 0.32);
+  --focus: var(--c-lavender);
+
+  /* ---- Type ---- */
+  --font-display: "Anybody HILOS", "Anybody Fallback", "Arial Black", Arial, system-ui, sans-serif;
+  --font-text:
+    "Instrument Sans HILOS", "Instrument Sans Fallback", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    "Martian Mono HILOS", "Martian Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Scale: fluid, ratio ~1.333 on mobile growing to ~1.5 on desktop. */
+  --t-label: clamp(0.6875rem, 0.66rem + 0.12vw, 0.75rem);
+  --t-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --t-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --t-lead: clamp(1.1875rem, 1.05rem + 0.7vw, 1.625rem);
+  --t-h3: clamp(1.375rem, 1.1rem + 1.2vw, 2.125rem);
+  --t-h2: clamp(2.75rem, 1.2rem + 7.4vw, 8rem);
+  --t-name: min(clamp(3.4rem, 0.4rem + 17.2vw, 15.5rem), 23svh);
+
+  /* ---- Space (4px base) ---- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+  --s-9: 7rem;
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 4.5rem);
+  --measure: 62ch;
+
+  /* ---- Radii: threads are round, UI is nearly square ---- */
+  --r-1: 3px;
+  --r-pill: 999px;
+
+  /* ---- Motion grammar ---- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* expo-out: entrances, reveals */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1); /* tiny overshoot: press release */
+  --d-fast: 140ms;
+  --d-base: 280ms;
+  --d-reveal: 640ms;
+  --d-slow: 960ms;
+  --stagger: 70ms;
+  /* Spring params (mirrored in engine/motion.ts): stiffness, damping, mass. */
+  --spring-snappy: 260, 26, 1;
+  --spring-soft: 120, 18, 1;
+
+  color: var(--fg);
+  background: var(--bg);
+  font-family: var(--font-text);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  color-scheme: dark;
+}
+
+/* Browser surfaces carry the brand too. */
+.hilos ::selection {
+  background: var(--c-violet);
+  color: var(--c-cream);
+}
+.hilos {
+  caret-color: var(--c-lavender);
+  scrollbar-color: var(--c-violet) var(--c-ink-0);
+  scrollbar-width: thin;
+  accent-color: var(--c-violet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hilos {
+    --d-fast: 1ms;
+    --d-base: 1ms;
+    --d-reveal: 1ms;
+    --d-slow: 1ms;
+    --stagger: 0ms;
+  }
+}
