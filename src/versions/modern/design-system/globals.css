@@ -35,6 +35,16 @@ html[data-hilos] a[data-version-switch]::before {
   box-shadow: 0 0 0 3px oklch(0.541 0.247 293 / 0.28);
 }
 
+/* Short viewports: the pill shrinks and tucks closer to the corner so it never sits on the hero's
+   last line (availability / CTAs). */
+@media (max-height: 680px) {
+  html[data-hilos] a[data-version-switch] {
+    min-height: 36px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 0 14px 0 12px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   html[data-hilos] a[data-version-switch]:hover {
     border-color: oklch(0.78 0.12 290);
