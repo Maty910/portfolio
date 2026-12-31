@@ -772,3 +772,26 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
     animation: none;
   }
 }
+
+/*
+ * Version-switch pill (shared, position: fixed bottom-left). While classic is
+ * mounted, make it compact and, on desktop, park it just past the collapsed
+ * nav rail instead of over it. Reserve trailing space so the last lines of the
+ * scroll container are never hidden behind it.
+ */
+body:has(#main-content) [data-version-switch] {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+@media (min-width: 881px) {
+  body:has(#main-content) [data-version-switch] {
+    left: calc(var(--sidebar-collapsed) + 12px);
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .main-content.scroll-container {
+    padding-bottom: 56px;
+  }
+}
