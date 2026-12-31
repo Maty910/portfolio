@@ -176,9 +176,9 @@ export const educationData = [
       "SQLite",
       "Dictionaries",
       "Python",
-      "Programación estructurada",
-      "Manejo de base de datos con sqlite3",
-      "Validaciones y manejo de errores",
+      "Structured Programming",
+      "Database Handling with sqlite3",
+      "Validation and Error Handling",
     ],
     certificates: [
       {
@@ -317,8 +317,8 @@ export const educationData = [
       ],
     },
     skills: [
-      "Psicología Cognitiva",
-      "Investigación Cualitativa",
+      "Cognitive Psychology",
+      "Qualitative Research",
       "User Psychology",
       "Human-Computer Interaction",
       "Behavioral Analysis",
