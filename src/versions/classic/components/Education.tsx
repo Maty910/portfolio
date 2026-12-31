@@ -10,34 +10,19 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import type { Education as EducationEntry } from "../../../domain";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
+import { buildPeriod, getSocialUrl, type Period } from "../viewModels";
+import type { DurationLabels } from "../../../application/duration";
 
 interface EducationProps {
   onModalChange?: (isOpen: boolean) => void;
 }
 
-type Certificate = {
-  name: string;
-  url?: string;
-  image?: string;
-};
-
-type EducationItem = {
-  id: number;
-  institution: string;
-  logo?: string;
-  degree: string;
-  field: string;
-  startDate: string;
-  endDate: string | "Present";
-  duration: string;
-  location: string;
-  status?: string;
-  description: string[];
-  skills: string[];
-  certificates?: Certificate[];
-  institutionUrl?: string;
-};
+interface EducationItem extends Omit<EducationEntry, "start" | "end"> {
+  period: Period;
+}
 
 /**
  * EducationModal Component - Ya está optimizado con createPortal
@@ -108,7 +93,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                 className="m-0 mb-2 text-text-primary text-2xl font-bold leading-tight
                             max-[880px]:text-lg max-[880px]:mb-1"
               >
-                {education.degree}
+                {education.title}
               </h3>
               <p
                 className="text-primary font-semibold text-base m-0 flex items-center gap-2
@@ -130,10 +115,10 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                 className="text-primary shrink-0 max-[880px]:w-3 max-[880px]:h-3"
               />
               <span className="font-medium text-xs max-[880px]:text-[11px]">
-                {education.startDate} - {education.endDate}
+                {education.period.start} - {education.period.end}
               </span>
               <span className="text-xs text-text-muted max-[880px]:text-[10px]">
-                ({education.duration})
+                ({education.period.duration})
               </span>
             </div>
             <div
@@ -230,7 +215,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
             )}
 
             {/* Certificates */}
-            {education.certificates && education.certificates.length > 0 && (
+            {education.certificates.length > 0 && (
               <div>
                 <h4
                   className="text-sm font-bold text-text-primary uppercase tracking-wider mb-3 
@@ -368,237 +353,32 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
  * - Estado interno para manejo de modal
  */
 const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
-  const { t, get } = useLanguage();
-  const [selectedEducationId, setSelectedEducationId] = useState<number | null>(null);
+  const { t, get, lang } = useLanguage();
+  const { education, profile } = useContent();
+  const [selectedEducationId, setSelectedEducationId] = useState<string | null>(null);
 
-  const educationItems: EducationItem[] = useMemo(
-    () => [
-      {
-        id: 1,
-        institution: "Universidad de Buenos Aires",
-        logo: "/logos/UBA-01.webp",
-        degree: t("education.items.uba.degree"),
-        field: "Psychology",
-        startDate: "2021",
-        endDate: "Present",
-        duration: "4 años",
-        location: "Buenos Aires, Argentina",
-        status: t("education.items.uba.status"),
-        description: get<string[]>("education.items.uba.description") || [],
-        skills: [
-          "Psicología Cognitiva",
-          "Investigación Cualitativa",
-          "User Psychology",
-          "Human-Computer Interaction",
-          "Behavioral Analysis",
-          "Research Methods",
-        ],
-        institutionUrl: "https://www.uba.ar/",
-      },
-      {
-        id: 2,
-        institution: "ForIT Software Factory",
-        logo: "/logos/icon-forit.svg",
-        degree: t("education.items.forit.degree"),
-        field: "Web Development",
-        startDate: "Jul 2025",
-        endDate: "Dec 2025",
-        duration: "4 meses",
-        location: "Remote",
-        description: get<string[]>("education.items.forit.description") || [],
-        skills: [
-          "Test-Driven Development",
-          "Tailwind CSS",
-          "TypeScript",
-          "Visual TDD",
-          "Clean Code",
-          "React Hooks",
-          "Docker",
-          "Web Development",
-        ],
-        certificates: [
-          {
-            name: "Certificado Programador Profesional Web Full Stack Avanzado",
-            image: "/certificates/Certificado Programador Profesional Avanzado ForIT.webp",
-          },
-        ],
-        institutionUrl: "https://forit.ar/",
-      },
-      {
-        id: 3,
-        institution: "ETH Kipu",
-        logo: "/logos/ETH Kipu Logo.png",
-        degree: t("education.items.ethKipu.degree"),
-        field: "Blockchain Development",
-        startDate: "Dec 2025",
-        endDate: "Dec 2025",
-        duration: "1 mes",
-        location: "Remote",
-        description: get<string[]>("education.items.ethKipu.description") || [],
-        skills: ["Ethereum", "Wallets", "Web3", "Decentralized Applications (DApps)", "Solidity"],
-        certificates: [
-          {
-            name: "ETH Kipu Certificate",
-            image: "/certificates/ETH Kipu Certificado.webp",
-          },
-        ],
-      },
-      {
-        id: 4,
-        institution: "Codo a Codo 4.0",
-        degree: t("education.items.codoACodo.degree"),
-        field: "Information Technology",
-        startDate: "Feb 2024",
-        endDate: "Jul 2024",
-        duration: "6 meses",
-        location: "Buenos Aires, Argentina",
-        description: get<string[]>("education.items.codoACodo.description") || [],
-        skills: [
-          "Responsive Web Design",
-          "Express.js",
-          "Databases",
-          "Software Development",
-          "Vue.js",
-          "Relational Databases",
-          "Back-End Web Development",
-          "Programming",
-          "Teamwork",
-          "JavaScript",
-          "Scrum",
-          "SQL",
-          "Full-Stack Development",
-          "Python",
-          "React Hooks",
-          "JSON",
-          "Front-End Development",
-          "Git",
-          "Programming Languages",
-          "React.js",
-          "Document Object Model",
-          "Node.js",
-        ],
-        certificates: [
-          {
-            name: "Diploma Full Stack JavaScript - Node.js",
-            image: "/certificates/Certificado Codo a Codo.webp",
-          },
-        ],
-      },
-      {
-        id: 5,
-        institution: "Talento Tech",
-        logo: "/logos/Talento-Tech-Logo.webp",
-        degree: t("education.items.talentoTechUX.degree"),
-        field: "UX/UI Design",
-        startDate: "Aug 2024",
-        endDate: "Dec 2024",
-        duration: "5 meses",
-        location: "Argentina",
-        description: get<string[]>("education.items.talentoTechUX.description") || [],
-        skills: [
-          "Benchmarking",
-          "User Personas",
-          "User Centered Design",
-          "User Experience (UX)",
-          "Site Maps",
-          "Scrum",
-          "User Interface Design",
-          "Task Flow",
-          "Web Design",
-          "Python",
-          "Design Research",
-          "User Journey Map",
-          "Empathy Mapping",
-          "Git",
-          "Storyboarding",
-          "Document Object Model",
-          "Figma (Software)",
-          "Tailwind CSS",
-        ],
-        certificates: [
-          {
-            name: "Design UX/UI Diploma",
-            image: "/certificates/Certificado Talento Tech Diseño UXUI.webp",
-          },
-        ],
-      },
-      {
-        id: 6,
-        institution: "Talento Tech",
-        logo: "/logos/Talento-Tech-Logo.webp",
-        degree: t("education.items.talentoTechPython.degree"),
-        field: "Python Development",
-        startDate: "Mar 2025",
-        endDate: "Jul 2025",
-        duration: "5 meses",
-        location: "Argentina",
-        description: get<string[]>("education.items.talentoTechPython.description") || [],
-        skills: [
-          "SQLite",
-          "Dictionaries",
-          "Python",
-          "Programación estructurada",
-          "Manejo de base de datos con sqlite3",
-          "Validaciones y manejo de errores",
-        ],
-        certificates: [
-          {
-            name: "Python Programming Diploma",
-            image: "/certificates/Certificado Talento Tech Python.webp",
-          },
-        ],
-      },
-      {
-        id: 7,
-        institution: "Cilsa",
-        degree: t("education.items.cilsa.degree"),
-        field: "Information Technology",
-        startDate: "Apr 2025",
-        endDate: "Jun 2025",
-        duration: "3 meses",
-        location: "Argentina",
-        description: get<string[]>("education.items.cilsa.description") || [],
-        skills: [
-          "Test Planning",
-          "Robot Framework",
-          "Testing",
-          "Selenium Testing",
-          "Agile Methodologies",
-          "Postman API",
-          "Jira",
-          "Test Cases",
-          "Agile & Waterfall Methodologies",
-          "Selenium WebDriver",
-        ],
-        certificates: [
-          {
-            name: "Testing & Automatización Certificate",
-            image: "/certificates/Certificado Cilsa.webp",
-          },
-        ],
-      },
-      {
-        id: 8,
-        institution: "Talento Tech",
-        logo: "/logos/Talento-Tech-Logo.webp",
-        degree: t("education.items.talentoTechFigma.degree"),
-        field: "UX/UI Design",
-        startDate: "Jan 2026",
-        endDate: "Jan 2026",
-        duration: "1 mes",
-        location: "Argentina",
-        description: get<string[]>("education.items.talentoTechFigma.description") || [],
-        skills: ["Figma (Software)", "UX/UI Design", "Prototyping", "Collaboration Tools"],
-        certificates: [
-          {
-            name: "Figma Course Certificate",
-            image: "/certificates/Certificado Talento Tech Figma.webp",
-          },
-        ],
-      },
-    ],
-    [t, get]
-  );
+  const educationItems: EducationItem[] = useMemo(() => {
+    const labels = get<DurationLabels>("experience.duration") ?? {
+      months: "months",
+      month: "month",
+      years: "years",
+      year: "year",
+    };
+    const presentLabel = t("experience.present");
+
+    return education.map(({ start, end, ...item }) => ({
+      ...item,
+      // Degrees span years, so only the year is shown; the content month is a placeholder.
+      period: buildPeriod({
+        start,
+        end,
+        locale: lang,
+        presentLabel,
+        labels,
+        precision: item.kind === "degree" ? "year" : "month",
+      }),
+    }));
+  }, [education, lang, t, get]);
 
   const selectedEducation = useMemo(
     () => educationItems.find((item) => item.id === selectedEducationId) || null,
@@ -674,7 +454,7 @@ const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
                 )}
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-bold text-text-primary group-hover:text-primary transition-colors leading-tight line-clamp-2">
-                    {edu.degree}
+                    {edu.title}
                   </h3>
                   <p className="text-text-secondary text-sm font-medium mt-1">{edu.institution}</p>
                 </div>
@@ -685,7 +465,7 @@ const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
                 <div className="flex items-center gap-1.5">
                   <Calendar size={12} className="text-primary shrink-0" />
                   <span className="truncate">
-                    {edu.startDate} - {edu.endDate}
+                    {edu.period.start} - {edu.period.end}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -718,7 +498,7 @@ const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
         {/* Call to Action - LinkedIn */}
         <div className="mt-2 text-center md:text-left animate-in fade-in slide-in-from-bottom-2 duration-700 delay-300">
           <a
-            href="https://www.linkedin.com/in/matias-chacon-dev/details/education/"
+            href={getSocialUrl(profile, "linkedin")}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-text-secondary hover:text-primary transition-colors font-medium text-sm group no-underline px-4 py-2 hover:bg-text-primary/5 rounded-lg
