@@ -16,9 +16,6 @@ export interface Translations {
     skipToContent: string;
   };
   header: {
-    name: string;
-    displayName: string;
-    bio: string;
     downloadCv: string;
     headlinePrefix: string;
     headlineHighlight: string;
@@ -37,17 +34,12 @@ export interface Translations {
     cta: string;
     viewAll: string;
     viewDetails: string;
+    showArchive: string;
+    hideArchive: string;
     links: {
       code: string;
       live: string;
-    };
-    noDescription: string;
-    defaultTitle: string;
-    items: {
-      [key: string]: {
-        title: string;
-        description: string;
-      };
+      extra: string;
     };
   };
   experience: {
@@ -60,23 +52,14 @@ export interface Translations {
     remote: string;
     partTime: string;
     fullTime: string;
+    freelance: string;
+    hybrid: string;
+    onSite: string;
     duration: {
       months: string;
       month: string;
       years: string;
       year: string;
-    };
-    jobs: {
-      forit: {
-        position: string;
-        location: string;
-        description: string[];
-      };
-      mentelem: {
-        position: string;
-        location: string;
-        description: string[];
-      };
     };
   };
   education: {
@@ -92,32 +75,13 @@ export interface Translations {
     closeModalAria: string;
     closeCertificateAria: string;
     certificateFullscreenAlt: string;
-    items: {
-      [key: string]: {
-        degree: string;
-        description: string[];
-        status?: string;
-      };
-    };
   };
   skills: {
     title: string;
     sub: string;
     sub2: string;
     sub3: string;
-    list: string[];
     projects: string;
-    soft: {
-      problemSolving: string;
-      teamWork: string;
-      fastLearning: string;
-      adaptability: string;
-    };
-    categories: {
-      frontend_ui: { title: string };
-      backend_data: { title: string };
-      tools_devops: { title: string };
-    };
   };
   contact: {
     title: string;
@@ -140,15 +104,9 @@ export interface Translations {
     contribs: string;
     publicRepos: string;
     building: string;
-    buildingProject: {
-      name: string;
-      role: string;
-      url: string;
-    };
     alwaysLearning: string;
     available: string;
     location: string;
-    email: string;
     openToWork: string;
     statusLocation: string;
     typingWords: string[];
@@ -162,8 +120,6 @@ export interface Translations {
     connect: string;
   };
   intro: {
-    name: string;
-    role: string;
     loading: string;
   };
   projectModal: {
@@ -172,7 +128,6 @@ export interface Translations {
     technologies: string;
     viewCode: string;
     viewLive: string;
-    noImages: string;
     previousImage: string;
     nextImage: string;
     goToImageAria: string;
