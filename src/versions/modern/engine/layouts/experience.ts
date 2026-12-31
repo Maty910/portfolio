@@ -4,6 +4,7 @@ import {
   isCompact,
   MAX_LANES,
   slotRanges,
+  TONES,
   type Lane,
   type Skeleton,
   type ThreadLayout,
@@ -58,6 +59,8 @@ export interface LaneState {
   readonly glow: number;
   /** 0 = in the rope, 1 = peeled out beside its card. */
   readonly peel: number;
+  /** 0..1: does this strand exist at this point of the page at all. */
+  readonly present: number;
 }
 
 // --- tuning (px unless noted) -------------------------------------------------------------
@@ -69,9 +72,9 @@ const CAP_PAD = 36; // a finished job's top end sits beside its name, this far b
 const READING_LINE = 0.66; // of viewport height: where the thread is lit up to
 const BAND_STRENGTH = 0.12;
 /**
- * Brightness of a strand that does not exist at this point of the page. It cannot be zero: every
- * thread belongs to a lane, the Canvas 2D fallback ignores glow, and the highlight band, pulses and
- * the lit head add light regardless. So it stays a dim part of the rope.
+ * Brightness of a strand where it does not exist but the rest of its lane does (the Canvas 2D
+ * fallback ignores glow, and the band, pulses and lit head add light regardless), so there it stays
+ * a dim part of the rope. A lane that exists nowhere in the window is hidden with `Lane.opacity`.
  */
 const FLOOR = 0.14;
 
@@ -114,10 +117,24 @@ export function fallbackMetrics(vp: Viewport): ExperienceMetrics {
   return { height: y + 120, railX, peelX, nowY, jobs };
 }
 
-/** Distance (px) scrolled inside the section for an "exit" progress `t`. */
-export function scrollOffset(t: number, m: ExperienceMetrics): number {
-  return clamp(t) * m.height;
+/**
+ * Document offset (px, section-relative) of the TOP of the viewport for a "track" progress `t`:
+ * negative while the section is still entering (t = -1 is a viewport above its top, so the rope
+ * is described over the page it hangs from), then 0 -> its own scroll distance.
+ */
+export function scrollOffset(t: number, m: ExperienceMetrics, vp: Viewport): number {
+  if (t < 0) return Math.max(t, -1) * vp.h;
+  const span = m.height > vp.h + 1 ? m.height - vp.h : m.height;
+  return clamp(t) * span;
 }
+
+/**
+ * One tone per job, in DOM order (most recent first), matching the card accents in
+ * Experience.module.css: violet, lavender (between indigo and cream), indigo. Never ember: ember
+ * means "checkpoint" in this design. Cycles if there are more than three jobs.
+ */
+const JOB_TONES: readonly number[] = [TONES.violet, (TONES.indigo + TONES.cream) / 2, TONES.indigo];
+export const jobTone = (k: number): number => JOB_TONES[k % JOB_TONES.length];
 
 // --- one strand, at one document position -------------------------------------------------
 
@@ -160,7 +177,13 @@ export function laneState(k: number, d: number, vp: Viewport, m: ExperienceMetri
     glow *= 1 + 0.9 * after;
   }
 
-  return { x, hw: Math.max(hw, 0.4), glow: glow * (FLOOR + (1 - FLOOR) * present), peel };
+  return {
+    x,
+    hw: Math.max(hw, 0.4),
+    glow: glow * (FLOOR + (1 - FLOOR) * present),
+    peel,
+    present,
+  };
 }
 
 // --- the layout ---------------------------------------------------------------------------
@@ -169,17 +192,26 @@ export function createExperienceLayout(read: () => ExperienceMetrics | null): Th
   return (t: number, vp: Viewport): Skeleton => {
     const m = read() ?? fallbackMetrics(vp);
     const count = Math.max(1, Math.min(m.jobs.length, MAX_LANES));
-    const s = scrollOffset(t, m);
+    const s = scrollOffset(t, m, vp);
     const y0 = -0.05 * vp.h;
     const y1 = 1.05 * vp.h;
 
-    const lanes: Lane[] = slotRanges(count).map(([a, b], k) =>
-      buildLane(a, b, (u) => {
-        const y = lerp(y0, y1, u);
-        const st = laneState(k, s + y, vp, m);
-        return { x: st.x, y, hw: st.hw, glow: st.glow };
-      })
-    );
+    const lanes: Lane[] = slotRanges(count).map(([a, b], k) => {
+      let seen = 0;
+      const lane = buildLane(
+        a,
+        b,
+        (u) => {
+          const y = lerp(y0, y1, u);
+          const st = laneState(k, s + y, vp, m);
+          seen = Math.max(seen, st.present);
+          return { x: st.x, y, hw: st.hw, glow: st.glow };
+        },
+        { tone: jobTone(k) }
+      );
+      // A strand that exists nowhere in the window is not drawn at all (no dim parking).
+      return { ...lane, opacity: smoothstep(0.02, 0.3, seen) };
+    });
 
     // Lit up to the reading line; everything once the end of the section is in view.
     const remaining = m.height - (s + vp.h);
