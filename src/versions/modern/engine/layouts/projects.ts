@@ -253,7 +253,7 @@ function wrapPoint(
 function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
   const w = clamp(c.wound[plan.index] ?? 0);
   const pad = c.compact ? 8 : 18;
-  const taut = TAUT_HW * (c.compact ? 0.55 : 1) * c.style.hw;
+  const taut = TAUT_HW * (c.compact ? 0.42 : 1) * c.style.hw;
   const loose = (1 + (1 - w) * 0.55) * (1 + c.style.radial * (c.compact ? 0.4 : 1));
   const entry = railKnot(c, plan.entryY);
   const exit = railKnot(c, plan.exitY);
@@ -471,7 +471,7 @@ export function createProjectsLayout(store: ProjectsStore): ThreadLayout {
     return {
       lanes,
       fx: {
-        intensity: lerp(compact ? 0.55 : listFx.intensity, 0.7, fork),
+        intensity: lerp(compact ? 0.46 : listFx.intensity, 0.7, fork),
         front: 1,
         pulses: lerp(listFx.pulses, 0.75, fork),
         braid: lerp(listFx.braid, 0.45, fork),
