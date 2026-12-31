@@ -42,9 +42,29 @@ html[data-hilos] a[data-version-switch]::before {
   }
 }
 
+/*
+ * The classic version ships GLOBAL rules (body { height: 100%; overflow-x: hidden } and
+ * #root { display: flex; height: 100% }) and its CSS chunk stays in the document after a
+ * 2026 -> 2027 switch. Left alone, `body` becomes the scroll container: window.scrollY stays 0,
+ * sticky stages never stick and the threads stop following the page. Neutralise them here.
+ */
 html[data-hilos] body {
   margin: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  position: static;
+  overflow: visible;
+  background: transparent;
+  transition: none;
 }
+
+html[data-hilos] #root {
+  display: block;
+  width: auto;
+  height: auto;
+}
+
 
 .hilos *,
 .hilos *::before,
