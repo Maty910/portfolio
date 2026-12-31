@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../../../features/i18n";
+import { useFrame } from "../engine/hooks";
+import { strings } from "../i18n";
+import styles from "./Nav.module.css";
+
+const LINKS = ["how", "projects", "experience", "skills", "contact"] as const;
+type LinkId = (typeof LINKS)[number];
+
+export function Nav() {
+  const { lang, toggleLanguage } = useLanguage();
+  const t = strings[lang];
+  const [open, setOpen] = useState(false);
+  const linkRefs = useRef<Partial<Record<LinkId, HTMLAnchorElement | null>>>({});
+  const active = useRef<string>("");
+
+  // Mark the section nearest the viewport top (cheap: runs only when the scene changes).
+  useFrame((frame) => {
+    const { scene, sections } = frame;
+    const index = scene.blend > 0.5 ? scene.to : scene.from;
+    const id = sections[index]?.id ?? "";
+    if (id === active.current) return;
+    active.current = id;
+    for (const key of LINKS) {
+      const el = linkRefs.current[key];
+      if (!el) continue;
+      if (key === id) el.setAttribute("aria-current", "location");
+      else el.removeAttribute("aria-current");
+    }
+  });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const labels: Record<LinkId, string> = {
+    how: t.nav.how,
+    projects: t.nav.projects,
+    experience: t.nav.experience,
+    skills: t.nav.skills,
+    contact: t.nav.contact,
+  };
+
+  return (
+    <header className={styles.bar}>
+      <a className={styles.brand} href="#top" aria-label={t.brandLabel}>
+        <img src="/Logo Mati.svg" alt="" width="34" height="26" />
+      </a>
+
+      <nav className={styles.links} aria-label={t.nav.label}>
+        <ul>
+          {LINKS.map((id) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                ref={(node) => {
+                  linkRefs.current[id] = node;
+                }}
+              >
+                {labels[id]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className={styles.tools}>
+        <button
+          type="button"
+          className={styles.lang}
+          onClick={toggleLanguage}
+          aria-label={t.lang.switchTo}
+          lang={lang === "es" ? "en" : "es"}
+        >
+          {t.lang.short}
+        </button>
+        <button
+          type="button"
+          className={styles.menu}
+          aria-expanded={open}
+          aria-controls="hilos-index"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? t.nav.close : t.nav.menu}
+        </button>
+      </div>
+
+      <nav
+        id="hilos-index"
+        className={styles.sheet}
+        data-open={open}
+        aria-label={t.nav.label}
+        hidden={!open}
+      >
+        <ul>
+          {LINKS.map((id) => (
+            <li key={id}>
+              <a href={`#${id}`} onClick={() => setOpen(false)}>
+                {labels[id]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+  );
+}
