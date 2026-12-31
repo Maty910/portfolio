@@ -10,18 +10,20 @@ import {
   SiTypescript,
 } from "react-icons/si";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 import type { Section } from "../types";
+import { getFileName } from "../viewModels";
 
 interface HomeProps {
   setActiveSection: (section: Section) => void;
 }
 
 export const Home: React.FC<HomeProps> = ({ setActiveSection }) => {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
+  const { profile } = useContent();
 
-  const cvFileName =
-    lang === "en" ? "Resume Matías Chacón.pdf" : "CV Matias Chacon.pdf";
-  const cvHref = `/CV/${cvFileName}`;
+  const cvHref = profile.cv;
+  const cvFileName = getFileName(profile.cv);
 
   const scrollToSection = (sectionId: Section) => {
     const section = document.getElementById(sectionId);
@@ -30,8 +32,6 @@ export const Home: React.FC<HomeProps> = ({ setActiveSection }) => {
       setActiveSection(sectionId);
     }
   };
-
-  const bioContent = <>{t("header.bio")}</>;
 
   return (
     <section
@@ -128,12 +128,17 @@ export const Home: React.FC<HomeProps> = ({ setActiveSection }) => {
             className="mt-2 max-w-2xl border-l-2 border-primary/30 pl-4 md:pl-6
                           max-[880px]:pl-3 max-[880px]:mt-10 max-[880px]:border-l-2"
           >
-            <p
-              className="text-text-secondary text-lg leading-relaxed 
-                          max-[880px]:text-sm max-[880px]:leading-relaxed"
-            >
-              {bioContent}
-            </p>
+            <div className="flex flex-col gap-4 max-[880px]:gap-3">
+              {profile.bio.map((paragraph) => (
+                <p
+                  key={paragraph}
+                  className="text-text-secondary text-lg leading-relaxed 
+                              max-[880px]:text-sm max-[880px]:leading-relaxed"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
           </div>
 
           {/* BOTONES DE ACCIÓN */}
