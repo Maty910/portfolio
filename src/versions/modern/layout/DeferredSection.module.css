@@ -12,11 +12,11 @@
 }
 
 .holder[data-lazy="projects"] {
-  min-height: 660svh;
+  min-height: 602svh;
 }
 
 .holder[data-lazy="experience"] {
-  min-height: 2660px;
+  min-height: 2670px;
 }
 
 .holder[data-lazy="skills"] {
@@ -33,7 +33,7 @@
 
 @media (max-width: 699px) {
   .holder[data-lazy="projects"] {
-    min-height: 710svh;
+    min-height: 668svh;
   }
 
   .holder[data-lazy="skills"] {
@@ -43,6 +43,12 @@
 
 @media (min-width: 700px) and (max-width: 1023px) {
   .holder[data-lazy="skills"] {
-    min-height: 3100px;
+    min-height: 3080px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .holder[data-lazy="projects"] {
+    min-height: 589svh;
   }
 }
