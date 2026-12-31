@@ -9,11 +9,13 @@ export function addTilt(card: HTMLElement) {
     const ry = px * -8; // tilt Y
     card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.01)`;
   };
-  const onLeave = () => { card.style.transform = 'none'; };
-  card.addEventListener('pointermove', onMove);
-  card.addEventListener('pointerleave', onLeave);
+  const onLeave = () => {
+    card.style.transform = "none";
+  };
+  card.addEventListener("pointermove", onMove);
+  card.addEventListener("pointerleave", onLeave);
   return () => {
-    card.removeEventListener('pointermove', onMove);
-    card.removeEventListener('pointerleave', onLeave);
+    card.removeEventListener("pointermove", onMove);
+    card.removeEventListener("pointerleave", onLeave);
   };
 }
