@@ -115,3 +115,61 @@ describe("engine core: sections registering after mount (lazy chunks)", () => {
     core.destroy();
   });
 });
+
+describe("engine core: invalidate() for time-based animations", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      }
+    );
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    Object.defineProperty(window, "innerWidth", { value: 1200, configurable: true });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("a bare invalidate() requests one rebuilt frame without keeping the loop alive", async () => {
+    const core = createEngineCore({ reducedMotion: false });
+    const a = fakeSection(0, 800);
+    core.register({ id: "a", layout }, a.el);
+    const epochs: number[] = [];
+    core.subscribe((f) => {
+      epochs.push(f.epoch);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 700)); // registry ease has finished
+    const settled = epochs.at(-1) ?? 0;
+    core.invalidate();
+    await frames();
+    expect(epochs.at(-1)).toBe(settled + 1);
+    const count = epochs.length;
+    await frames();
+    expect(epochs.length).toBe(count); // loop went back to sleep
+    core.destroy();
+  });
+
+  it("invalidate({ forMs }) re-evaluates every frame in the window, then stops", async () => {
+    const core = createEngineCore({ reducedMotion: false });
+    const a = fakeSection(0, 800);
+    core.register({ id: "a", layout }, a.el);
+    const epochs: number[] = [];
+    core.subscribe((f) => {
+      epochs.push(f.epoch);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 700)); // registry ease has finished
+    epochs.length = 0;
+    core.invalidate({ forMs: 200 });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const distinct = new Set(epochs).size;
+    expect(distinct).toBeGreaterThan(3); // several rebuilt frames inside the window
+    const count = epochs.length;
+    await frames();
+    expect(epochs.length).toBe(count); // and it sleeps again afterwards
+    core.destroy();
+  });
+});
