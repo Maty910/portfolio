@@ -68,6 +68,9 @@ const ATTACK_TAU = 0.025;
 const RELEASE_TAU = 0.175;
 const VELOCITY_SCALE = 1600;
 const SCROLL_FOLLOW_TAU = 0.075;
+/** Registry changes (a lazy section mounting) ease the scene blend over this long. */
+const REGISTRY_EASE_SECONDS = 0.5;
+const REGISTRY_EASE_TAU = 0.12;
 
 export interface CoreOptions {
   readonly reducedMotion: boolean;
@@ -90,6 +93,11 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
   let raf = 0;
   let lastPointerAt = 0;
   let destroyed = false;
+  // Sections that register after mount (lazy chunks) re-measure once per frame, not once each.
+  let dirty = false;
+  // After the registry changes the blend eases for a moment so threads never pop.
+  let shownBlend = 0;
+  let easeUntil = 0;
 
   const measure = (): void => {
     viewport = { w: window.innerWidth, h: window.innerHeight };
@@ -109,9 +117,16 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
     }));
   };
 
-  const sceneNow = (): SceneState => {
-    const scene = computeScene(metrics, smoothY, viewport.h);
-    return reducedMotion ? snapScene(scene) : scene;
+  const sceneNow = (dt: number): SceneState => {
+    const raw = computeScene(metrics, smoothY, viewport.h);
+    const scene = reducedMotion ? snapScene(raw) : raw;
+    if (reducedMotion || time >= easeUntil) {
+      shownBlend = scene.blend;
+      return scene;
+    }
+    shownBlend += (scene.blend - shownBlend) * smoothingFactor(dt, REGISTRY_EASE_TAU);
+    if (Math.abs(scene.blend - shownBlend) < 0.002) shownBlend = scene.blend;
+    return { ...scene, blend: shownBlend };
   };
 
   const tick = (now: number): void => {
@@ -121,6 +136,12 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
     const dt = clamp(last ? seconds - last : 1 / 60, 1 / 240, 0.1);
     last = seconds;
     time += dt;
+
+    if (dirty) {
+      dirty = false;
+      measure();
+      easeUntil = time + REGISTRY_EASE_SECONDS;
+    }
 
     targetY = window.scrollY;
     const rawVelocity = (targetY - prevTargetY) / dt;
@@ -149,7 +170,7 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
     const frame: FrameInfo = {
       dt,
       time,
-      scene: sceneNow(),
+      scene: sceneNow(dt),
       sections: sorted,
       metrics,
       viewport,
@@ -159,7 +180,8 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
       reduced: reducedMotion,
     };
 
-    let again = Math.abs(targetY - smoothY) > 0.05 || Math.abs(velocity) > 0.002;
+    let again =
+      Math.abs(targetY - smoothY) > 0.05 || Math.abs(velocity) > 0.002 || time < easeUntil;
     for (const callback of subscribers) {
       if (callback(frame) === true) again = true;
     }
@@ -243,13 +265,15 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
     register(registration, element) {
       entries.set(registration.id, { ...registration, element });
       resizeObserver.observe(element);
-      measure();
+      // Measured at the start of the next frame (see `dirty`): many lazy sections can mount in one
+      // commit without N forced layouts, and the first frame that draws them already knows them.
+      dirty = true;
       schedule();
       return () => {
         const current = entries.get(registration.id);
         if (current?.element === element) entries.delete(registration.id);
         resizeObserver.unobserve(element);
-        measure();
+        dirty = true;
         schedule();
       };
     },
