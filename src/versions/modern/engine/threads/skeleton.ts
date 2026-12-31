@@ -35,6 +35,35 @@ export interface Lane {
   readonly slotStart: number;
   readonly slotEnd: number;
   readonly knots: readonly Knot[];
+  /**
+   * Optional tint, 0..1 across the brand palette (see TONES): 0 violet, 1/3 indigo, 2/3 cream,
+   * 1 ember. Absent = the default, every thread a violet-to-indigo mix of its own.
+   */
+  readonly tone?: number;
+  /**
+   * Optional visibility, 0..1 (default 1). It scales the whole lane in both renderers (threads,
+   * pulses, head, bands, weave); 0 truly hides it (nothing is drawn, no fill cost).
+   */
+  readonly opacity?: number;
+}
+
+/** Brand palette positions for `Lane.tone`. Values in between blend smoothly. */
+export const TONES = { violet: 0, indigo: 1 / 3, cream: 2 / 3, ember: 1 } as const;
+
+/** CPU mirror of the shader's palette(): tone 0..1 -> sRGB 0..255. */
+export function toneRgb(tone: number): readonly [number, number, number] {
+  const stops: ReadonlyArray<readonly [number, number, number]> = [
+    [124, 58, 237], // violet
+    [99, 83, 242], // indigo
+    [252, 249, 232], // cream
+    [255, 167, 70], // ember
+  ];
+  const x = Math.min(Math.max(tone, 0), 1) * 3;
+  const i = Math.min(Math.floor(x), 2);
+  const f = x - i;
+  const a = stops[i];
+  const b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
 
 export interface Fx {
@@ -78,14 +107,22 @@ export const DEFAULT_FX: Fx = { intensity: 0.8, front: 1, pulses: 0.4, braid: 0,
 
 export type KnotAt = (u: number) => Partial<Omit<Knot, "x" | "y">> & { x: number; y: number };
 
+/** Optional per-lane look for buildLane. */
+export interface LaneLook {
+  readonly tone?: number;
+  readonly opacity?: number;
+}
+
 /** Samples a knot function at POINTS uniform steps of u in [0, 1]. */
-export function buildLane(slotStart: number, slotEnd: number, at: KnotAt): Lane {
+export function buildLane(slotStart: number, slotEnd: number, at: KnotAt, look?: LaneLook): Lane {
   const knots: Knot[] = [];
   for (let i = 0; i < POINTS; i += 1) {
     const k = at(i / (POINTS - 1));
     knots.push({ x: k.x, y: k.y, hw: k.hw ?? 0, glow: k.glow ?? 1 });
   }
-  return { slotStart, slotEnd, knots };
+  return look === undefined
+    ? { slotStart, slotEnd, knots }
+    : { slotStart, slotEnd, knots, tone: look.tone, opacity: look.opacity };
 }
 
 /** Splits [0,1) into `count` equal slot ranges. */
