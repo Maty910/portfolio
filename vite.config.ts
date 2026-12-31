@@ -1,9 +1,38 @@
+// @ts-expect-error -- Node builtin; this repo does not ship @types/node.
+import { execSync as nodeExecSync } from "node:child_process";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+type ExecSync = (
+  command: string,
+  options: { stdio: string[]; timeout: number }
+) => { toString(): string };
+const execSync = nodeExecSync as ExecSync;
+
+/**
+ * Commits on this branch vs main, computed at build time (the 2027 "How I work" section is the
+ * case study of its own build). Returns "" when git or `main` is unavailable on the deploy host;
+ * the UI then simply omits the number. Never hard-code it.
+ */
+function countBranchCommits(): string {
+  try {
+    return execSync("git rev-list --count main..HEAD", {
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+    })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+}
+
 // https://viteplus.dev/config/
 export default defineConfig({
+  define: {
+    __P27_COMMITS__: JSON.stringify(countBranchCommits()),
+  },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
   build: {
     rolldownOptions: {
