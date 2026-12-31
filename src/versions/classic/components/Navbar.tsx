@@ -3,8 +3,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiDownload, FiHome, FiMail, FiTool } from "react-icons/fi";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 import { useTheme } from "../hooks/useTheme";
 import type { Section, SetActive } from "../types";
+import { getFileName } from "../viewModels";
 
 type HeaderProps = {
   activeSection: Section;
@@ -78,9 +80,9 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
   const isDark = theme === "dark";
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const cvFileName =
-    lang === "en" ? "Resume Matías Chacón.pdf" : "CV Matias Chacon.pdf";
-  const cvHref = `/CV/${cvFileName}`;
+  const { profile } = useContent();
+  const cvHref = profile.cv;
+  const cvFileName = getFileName(profile.cv);
 
   const [expanded, setExpanded] = useState<boolean>(() => {
     try {
@@ -204,10 +206,10 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
               className={`flex flex-col justify-center transition-all duration-[800ms] ${expanded ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4 pointer-events-none"}`}
             >
               <span className="font-bold text-text-primary text-sm leading-tight">
-                {t("header.displayName")}
+                {profile.name}
               </span>
               <span className="text-[8px] text-text-secondary uppercase tracking-tight">
-                {t("header.name")}
+                {profile.role}
               </span>
             </div>
           </div>
@@ -369,10 +371,10 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
               <div className="flex items-center justify-between mb-12">
                 <div className="flex flex-col opacity-0 animate-[slideInLeft_0.5s_ease-out_0.1s_forwards]">
                   <h2 className="text-2xl font-bold font-heading text-text-primary">
-                    {t("header.displayName")}
+                    {profile.name}
                   </h2>
                   <p className="text-xs text-text-secondary uppercase tracking-widest">
-                    {t("header.name")}
+                    {profile.role}
                   </p>
                 </div>
               </div>
