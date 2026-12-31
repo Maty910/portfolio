@@ -481,6 +481,10 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
       gl.deleteTexture(stringTex);
       gl.deleteTexture(textTex);
       gl.deleteVertexArray(vao);
+      // No GL buffers exist (attribute-less draw); release the context itself so repeated
+      // 2027 <-> 2026 switches do not pile up live WebGL contexts (browsers cap them).
+      // The listener is already removed, so this does not trigger the 2D fallback.
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
