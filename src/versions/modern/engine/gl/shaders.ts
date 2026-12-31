@@ -12,7 +12,7 @@ precision highp int;
 
 uniform sampler2D uLayout;
 uniform sampler2D uString;
-uniform vec4 uMeta[16];     // per lane: slotStart, slotEnd
+uniform vec4 uMeta[16];     // per lane: slotStart, slotEnd, tone (-1 = default mix), opacity
 uniform vec4 uFx[2];        // intensity, front, pulses, braid
 uniform float uBlend;
 uniform vec2 uRes;          // viewport css px
@@ -27,6 +27,7 @@ uniform vec4 uIntro;        // spread, front, weave, glyph
 out vec4 vA;                // u, slot, hash, side
 out vec4 vB;                // tension, glow, intensity, front
 out vec3 vC;                // pulses, px.x, px.y
+out vec2 vD;                // tone (0..1 across the palette), opacity
 
 vec4 knot(int row, int i) {
   return texelFetch(uLayout, ivec2(clamp(i, 0, 31), row), 0);
@@ -58,7 +59,7 @@ int laneOf(int layoutIndex, float slot) {
 }
 
 // Thread position for one layout. Returns center in xy, ribbon position in zw.
-vec4 placeIn(int layoutIndex, float slot, float u, float braid, float hash, out float glow) {
+vec4 placeIn(int layoutIndex, float slot, float u, float braid, float hash, out float glow, out vec2 look) {
   int lane = laneOf(layoutIndex, slot);
   vec4 meta = uMeta[layoutIndex * 8 + lane];
   vec4 c; vec2 tn;
@@ -70,18 +71,24 @@ vec4 placeIn(int layoutIndex, float slot, float u, float braid, float hash, out 
   float lateral = mix(local * c.z, twist * min(c.z, 22.0), braid * 0.85);
   vec2 nrm = normalize(vec2(-tn.y, tn.x) + vec2(1e-5));
   glow = c.w;
+  look = meta.zw;
   return vec4(c.xy, c.xy + nrm * lateral);
 }
 
-vec2 threadPos(float u, float slot, float hash, out float tension, out float glow, out vec4 fx) {
+vec2 threadPos(float u, float slot, float hash, out float tension, out float glow, out vec4 fx, out vec2 look) {
   float jit = fract(hash * 7.31);
   float lead = uBlend * 1.75 - u * 0.6 - jit * 0.15;
   float c = clamp(lead, 0.0, 1.0);
   float m = c * c * (3.0 - 2.0 * c);
 
-  float gA; float gB;
-  vec4 a = placeIn(0, slot, u, uFx[0].w, hash, gA);
-  vec4 b = placeIn(1, slot, u, uFx[1].w, hash, gB);
+  float gA; float gB; vec2 lA; vec2 lB;
+  vec4 a = placeIn(0, slot, u, uFx[0].w, hash, gA, lA);
+  vec4 b = placeIn(1, slot, u, uFx[1].w, hash, gB, lB);
+  // Lane look: tone -1 means "default mix", which is this thread's own violet..indigo tone.
+  float defTone = fract(hash * 3.17) / 3.0;
+  float toneA = lA.x < 0.0 ? defTone : lA.x;
+  float toneB = lB.x < 0.0 ? defTone : lB.x;
+  look = vec2(mix(toneA, toneB, m), mix(lA.y, lB.y, m));
   vec2 center = mix(a.xy, b.xy, m);
   vec2 pos = mix(a.zw, b.zw, m);
   // Intro: every thread starts collapsed on the centerline, then forks outward.
@@ -109,10 +116,15 @@ void main() {
   float e = 0.5 / uSegments;
 
   float tension; float glow; vec4 fx;
-  float t0; float g0; vec4 f0;
-  vec2 p = threadPos(u, slot, hash, tension, glow, fx);
-  vec2 pa = threadPos(max(u - e, 0.0), slot, hash, t0, g0, f0);
-  vec2 pb = threadPos(min(u + e, 1.0), slot, hash, t0, g0, f0);
+  float t0; float g0; vec4 f0; vec2 l0; vec2 look;
+  vec2 p = threadPos(u, slot, hash, tension, glow, fx, look);
+  // A fully hidden lane draws nothing at all (no fill, no stray light).
+  if (look.y < 0.003) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec2 pa = threadPos(max(u - e, 0.0), slot, hash, t0, g0, f0, l0);
+  vec2 pb = threadPos(min(u + e, 1.0), slot, hash, t0, g0, f0, l0);
 
   vec2 dir = pb - pa;
   float len = length(dir);
@@ -128,6 +140,7 @@ void main() {
   vA = vec4(u, slot, hash, side);
   vB = vec4(tension, glow, fx.x, min(fx.y, uIntro.y));
   vC = vec3(fx.z, p.x, p.y);
+  vD = look;
 }
 `;
 
@@ -146,6 +159,7 @@ uniform vec4 uHi1;          // x, hw, strength, hue (review gate)
 in vec4 vA;
 in vec4 vB;
 in vec3 vC;
+in vec2 vD;
 out vec4 outColor;
 
 const vec3 VIOLET = vec3(0.486, 0.227, 0.929);
@@ -153,6 +167,14 @@ const vec3 INDIGO = vec3(0.388, 0.325, 0.949);
 const vec3 LAV    = vec3(0.714, 0.667, 0.998);
 const vec3 CREAM  = vec3(0.988, 0.976, 0.910);
 const vec3 EMBER  = vec3(1.0, 0.656, 0.276);
+
+// Brand palette across tone 0..1: violet, indigo, cream, ember.
+vec3 palette(float t) {
+  float x = clamp(t, 0.0, 1.0) * 3.0;
+  if (x < 1.0) return mix(VIOLET, INDIGO, x);
+  if (x < 2.0) return mix(INDIGO, CREAM, x - 1.0);
+  return mix(CREAM, EMBER, x - 2.0);
+}
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -195,7 +217,7 @@ void main() {
   float comet = behind >= 0.0 ? exp(-behind * 14.0) : exp(-behind * behind * 9000.0);
   float pulse = comet * carries * vC.x * lit;
 
-  vec3 tint = mix(VIOLET, INDIGO, fract(hash * 3.17));
+  vec3 tint = palette(vD.x);
   vec3 col = tint * base * glow;
   col += LAV * pulse * 0.95;
   col = mix(col, CREAM, clamp(tension * 0.85, 0.0, 0.85) * lit);
@@ -213,9 +235,9 @@ void main() {
     col += CREAM * cover * uIntro.w * sweep * 1.15;
   }
 
-  col *= intensity * profile;
+  col *= intensity * profile * vD.y;
   // Faint dither: additive blending on near-black bands badly otherwise.
-  col += (hash12(gl_FragCoord.xy + uTime) - 0.5) / 255.0 * 1.5 * step(0.001, profile);
+  col += (hash12(gl_FragCoord.xy + uTime) - 0.5) / 255.0 * 1.5 * step(0.001, profile * vD.y);
   outColor = vec4(max(col, 0.0), 1.0);
 }
 `;
