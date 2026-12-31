@@ -72,19 +72,19 @@ HTML is always the real content (SEO, a11y); the threads are decorative (`aria-h
   secondary lines (lane duty, stats) instead of overlapping. Commit
   count computed at build time (`__P27_COMMITS__`), omitted when git is unavailable. On phones the labels
   shrink to names and a caption block narrates the current beat.
-- **Projects** (stub registered: three loose strands): the thread becomes a **spool**: each project is a
+- **Projects** (done; lazy): the thread becomes a **spool**: each project is a
   knot on one vertical thread; the thread tightens through a giant HTML `<h3>` (display face, width
   60→150 on centring), loops ~540 ms (`cubic-bezier(.2,.8,.2,1)`) around a clip-path-masked thumbnail
   and leaves it fixed. Real `<ol>`, native links. Alt: "tapestry of states", columns of threads that
   tighten on hover/focus (width 1→2.5 px, spring k≈180 c≈22) and reveal stack + role + metric.
-- **Experience** (stub registered: braided rope down the left margin): the timeline **is a braid**: each job
+- **Experience** (done; lazy, `"track"` progress, one tone per job, absent strands hidden with `Lane.opacity`): the timeline **is a braid**: each job
   is a thread of its own tone that enters braided and separates; dates are labels on the thread; scrub
   tied to scroll, no pin > 1 screen; reaching the present merges the threads into one.
-- **Education + Skills** (stub registered: two ribbons crossing once): a **loom**. Weft = education
+- **Education + Skills** (done; lazy): a **loom**. Weft = education
   (horizontal), warp = skills (vertical); intersections glow by level/use. Skills stay a real `<ul>`.
   Alt: "tuning", each skill is a string the pointer plucks (decay `exp(-t/0.6)`) and its word's weight
   oscillates; reduced motion = static value.
-- **Contact** (stub registered: the field pulled into a knot): all threads converge into the email, a giant
+- **Contact + Finale** (done; lazy; back-to-start replays the intro weave): all threads converge into the email, a giant
   link. Copy tightens the knot 260 ms (`power4.out`) and releases at ~700 ms (soft elastic). No cursor
   follower.
 - **Project detail**: the project's thread forks from the list; detail is an HTML layer over the same
@@ -103,8 +103,14 @@ UI, scroll-jacking, `will-change`/filters on many layers, per-frame React state.
 
 ## Performance budget
 
-- Modern JS ≤ 90 kB gzip incl. libs: **no animation or 3D libs** (hand-rolled engine). Actual: see the
-  report; the WebGL chunk (~7 kB gz) loads after first paint.
+- Modern JS ≤ 90 kB gzip incl. libs: **no animation or 3D libs** (hand-rolled engine). Actual critical
+  path: ~85 kB (React 57 + modern 18 + entry 6 + profile/skeleton/small shared 4); the WebGL chunk
+  (~7 kB gz) loads after first paint. Below-the-fold sections (Projects, Experience, Education +
+  Skills, Contact, Finale) are `React.lazy` chunks (~21 kB gz JS + ~14 kB gz CSS): a placeholder with
+  the same `id` and the measured height stands in (see `layout/DeferredSection.tsx`), the chunks are
+  fetched and rendered one after another on idle, rendered early when the reader nears them (1.5
+  screens), on the first Tab, on an in-page link, or when the URL targets them (`#skills`,
+  `?project=`). The whole page is therefore in the DOM within seconds for crawlers and screen readers.
 - Fonts ≤ 120 kB (112 kB), self-hosted OFL; hero name is LCP and renders in the final font.
 - DPR ≤ 1.75 desktop / ≤ 1.25 mobile (Canvas 2D fallback: 1), then scaled by the tier.
 - Single canvas, instanced draw, thread count 48/72/96 by tier; rAF only while something moves, 30 fps
