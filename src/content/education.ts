@@ -143,7 +143,7 @@ export const educationData = [
     ],
     certificates: [
       {
-        name: "Testing & Automatización Certificate",
+        name: "Testing & Automation Certificate",
         image: "/certificates/Certificado Cilsa.webp",
       },
     ],
