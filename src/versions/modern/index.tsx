@@ -6,14 +6,12 @@ import "./design-system/globals.css";
 import { ThreadsStage } from "./engine/ThreadsStage";
 import { EngineProvider } from "./engine/EngineProvider";
 import { strings } from "./i18n";
+import { DeferredSection } from "./layout/DeferredSection";
+import { LazySections } from "./layout/lazySections";
 import { Nav } from "./layout/Nav";
-import { Contact } from "./sections/Contact/Contact";
-import { Finale } from "./sections/Contact/Finale";
-import { EducationSkills } from "./sections/EducationSkills/EducationSkills";
-import { Experience } from "./sections/Experience/Experience";
+import { useLazyGate } from "./layout/useLazyGate";
 import { Hero } from "./sections/Hero/Hero";
 import { HowIWork } from "./sections/HowIWork/HowIWork";
-import { Projects } from "./sections/Projects/Projects";
 import styles from "./modern.module.css";
 
 /** Themes the global version pill (rendered by VersionRoot) while this version is mounted. */
@@ -43,6 +41,7 @@ function Page() {
   const { lang } = useLanguage();
   const t = strings[lang];
   const nameLines = useRef<HTMLElement[]>([]);
+  const gate = useLazyGate();
   useVersionPillTheme();
 
   return (
@@ -55,12 +54,12 @@ function Page() {
       <main id="main">
         <Hero nameLines={nameLines} />
         <HowIWork />
-        <Projects />
-        <Experience />
-        <EducationSkills />
-        <Contact />
+        <DeferredSection id="projects" gate={gate} Section={LazySections.projects} />
+        <DeferredSection id="experience" gate={gate} Section={LazySections.experience} />
+        <DeferredSection id="skills" gate={gate} Section={LazySections.skills} />
+        <DeferredSection id="contact" gate={gate} Section={LazySections.contact} />
       </main>
-      <Finale />
+      <DeferredSection id="finale" gate={gate} Section={LazySections.finale} />
     </div>
   );
 }
