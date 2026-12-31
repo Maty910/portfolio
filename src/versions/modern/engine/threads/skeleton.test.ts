@@ -4,6 +4,7 @@ import {
   evalLane,
   evalThread,
   laneForSlot,
+  layoutRevision,
   makeLanePoint,
   morphAmount,
   POINTS,
@@ -81,5 +82,17 @@ describe("skeleton", () => {
       prev = m;
     }
     expect(morphAmount(0.5, 0, 0)).toBeGreaterThan(morphAmount(0.5, 1, 0));
+  });
+});
+
+describe("layoutRevision", () => {
+  it("is 0 for plain layouts and follows an optional revision() so renderers can invalidate their cache", () => {
+    const plain = (): Skeleton => flat();
+    expect(layoutRevision(plain)).toBe(0);
+    let rev = 3;
+    const live = Object.assign((): Skeleton => flat(), { revision: () => rev });
+    expect(layoutRevision(live)).toBe(3);
+    rev = 4;
+    expect(layoutRevision(live)).toBe(4);
   });
 });
