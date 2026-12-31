@@ -1,0 +1,276 @@
+/*
+ * Finale / footer. The engine scrubs `--t` (0 -> 1) while this screen travels in; the threads
+ * behind it loosen from the knot into the hero's field. Content reads `--t` with clamp().
+ */
+
+.finale {
+  --t: 0;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100dvh;
+  padding: var(--s-9) max(var(--gutter), calc((100% - 120rem) / 2))
+    calc(var(--s-8) + env(safe-area-inset-bottom));
+  isolation: isolate;
+}
+
+/* Keeps the small print readable over the field without putting a card behind it. */
+.finale::before {
+  content: "";
+  position: absolute;
+  inset: 25% 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    oklch(0.13 0.02 290 / 0.94),
+    oklch(0.13 0.02 290 / 0.78) 55%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-8);
+  width: 100%;
+}
+
+/* ---------- staged arrival ---------- */
+
+.fade {
+  --p: clamp(0, calc((var(--t) - var(--at, 0)) * 6), 1);
+  opacity: var(--p);
+  transform: translateY(calc((1 - var(--p)) * 18px));
+}
+
+.finale:focus-within .fade {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- back to the start ---------- */
+
+.back {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  margin-block: auto;
+}
+
+.backLink {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: min(var(--t-h2), 13vw);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--fg);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: scale var(--d-fast) var(--ease-out);
+}
+
+.backLink:active {
+  scale: 0.985;
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0.08em;
+  border-radius: 6px;
+}
+
+.arrow {
+  display: inline-block;
+  width: 0.58em;
+  height: 0.58em;
+  margin-inline-start: 0.04em;
+  vertical-align: baseline;
+  color: var(--c-violet-hi);
+  transition:
+    transform var(--d-base) var(--ease-out),
+    color var(--d-base) var(--ease-out);
+}
+
+.backHint {
+  margin: 0;
+  font-size: var(--t-lead);
+  color: var(--fg-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .backLink:hover .arrow {
+    transform: translateY(-0.12em);
+    color: var(--c-cream);
+  }
+}
+
+/* ---------- colophon ---------- */
+
+.colophon {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6) var(--s-7);
+  margin: 0;
+}
+
+/* Each column hangs from a hairline with a bead on it: a short thread with a knot. */
+.column {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.column::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-violet-hi);
+}
+
+.column dt {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.column dd {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: var(--t-lead);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--fg);
+}
+
+.stack li:not(:last-child)::after {
+  content: "/";
+  margin-inline-start: 0.6em;
+  color: var(--c-violet-hi);
+  font-weight: 400;
+}
+
+.process {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--c-violet);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    text-decoration-color var(--d-base) var(--ease-out),
+    scale var(--d-fast) var(--ease-out);
+}
+
+.process:active {
+  scale: 0.98;
+}
+
+.process:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .process:hover {
+    text-decoration-color: var(--c-lavender);
+  }
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  .finale {
+    padding-top: var(--s-8);
+  }
+  .backLink {
+    font-size: min(var(--t-h2), 15vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    opacity: 1;
+    transform: none;
+  }
+  .backLink,
+  .arrow,
+  .process {
+    transition: none;
+  }
+  .backLink:active,
+  .process:active {
+    scale: none;
+  }
+}
