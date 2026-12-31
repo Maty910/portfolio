@@ -108,8 +108,9 @@ Portfolio profesional diseñado para mostrar mis proyectos, habilidades y experi
 
 ### Herramientas
 
-![ESLint](https://img.shields.io/badge/ESLint-9-4B32C3?logo=eslint&logoColor=white)
-![Prettier](https://img.shields.io/badge/Prettier-Code%20Formatter-F7B93E?logo=prettier&logoColor=white)
+![Vite+](https://img.shields.io/badge/Vite%2B-vp-646CFF?logo=vite&logoColor=white)
+![Oxlint](https://img.shields.io/badge/Oxlint-Linter-FF6A3D)
+![Oxfmt](https://img.shields.io/badge/Oxfmt-Formatter-FF6A3D)
 ![pnpm](https://img.shields.io/badge/pnpm-Package%20Manager-F69220?logo=pnpm&logoColor=white)
 
 ### Deployment
@@ -158,10 +159,10 @@ pnpm dev
 | `pnpm dev`        | Inicia servidor de desarrollo   |
 | `pnpm build`      | Compila para producción         |
 | `pnpm preview`    | Vista previa de build           |
-| `pnpm lint`       | Ejecuta ESLint                  |
+| `pnpm lint`       | Ejecuta Oxlint (`vp lint`)      |
 | `pnpm lint:fix`   | Corrige errores automáticamente |
 | `pnpm type-check` | Verifica tipos TypeScript       |
-| `pnpm format`     | Formatea código con Prettier    |
+| `pnpm fmt`        | Formatea código con Oxfmt       |
 | `pnpm clean`      | Limpia cache y builds           |
 
 ---
@@ -209,11 +210,9 @@ portfolio/
 │   ├── main.tsx         # Entry point
 │   └── index.css        # Estilos globales
 ├── .editorconfig        # Editor config
-├── .eslintrc.json       # ESLint config
-├── .prettierrc          # Prettier config
 ├── package.json         # Dependencies
 ├── tsconfig.json        # TypeScript config
-├── vite.config.ts       # Vite config
+├── vite.config.ts       # Vite+ config (build, lint con Oxlint, fmt con Oxfmt, test)
 └── vercel.json          # Vercel config
 ```
 
