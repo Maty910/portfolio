@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import type { SiteVersion } from "./version";
 import { buildVersionUrl } from "./versionUrl";
 import styles from "./VersionSwitch.module.css";
@@ -25,7 +25,21 @@ export function VersionSwitch({ version, onSwitch, labels }: VersionSwitchProps)
   const text = { ...DEFAULT_LABELS, ...labels };
   const target: SiteVersion = version === "2027" ? "2026" : "2027";
   const label = target === "2026" ? text.toClassic : text.toModern;
-  const href = buildVersionUrl(target, window.location);
+  const compute = useCallback(() => buildVersionUrl(target, window.location), [target]);
+  const [href, setHref] = useState(compute);
+  // The URL changes without re-rendering this component (pushState from ?project=, hash links),
+  // so refresh right before the browser can read the href (hover, focus, touch, context menu).
+  const refresh = useCallback(() => setHref(compute()), [compute]);
+
+  useEffect(() => {
+    refresh();
+    window.addEventListener("popstate", refresh);
+    window.addEventListener("hashchange", refresh);
+    return () => {
+      window.removeEventListener("popstate", refresh);
+      window.removeEventListener("hashchange", refresh);
+    };
+  }, [refresh]);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -43,7 +57,16 @@ export function VersionSwitch({ version, onSwitch, labels }: VersionSwitchProps)
   };
 
   return (
-    <a className={styles.pill} href={href} onClick={handleClick} data-version-switch={target}>
+    <a
+      className={styles.pill}
+      href={href}
+      onClick={handleClick}
+      onPointerEnter={refresh}
+      onPointerDown={refresh}
+      onFocus={refresh}
+      onContextMenu={refresh}
+      data-version-switch={target}
+    >
       {label}
     </a>
   );
