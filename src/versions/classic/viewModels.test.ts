@@ -61,9 +61,9 @@ describe("toProjectCard", () => {
 describe("getCoverImage / getInitial", () => {
   it("returns the first image or undefined", () => {
     expect(getCoverImage(toProjectCard(baseProject))).toBeUndefined();
-    expect(
-      getCoverImage({ ...toProjectCard(baseProject), images: ["/a.webp", "/b.webp"] })
-    ).toBe("/a.webp");
+    expect(getCoverImage({ ...toProjectCard(baseProject), images: ["/a.webp", "/b.webp"] })).toBe(
+      "/a.webp"
+    );
   });
 
   it("uses the first letter-or-digit, uppercased", () => {
