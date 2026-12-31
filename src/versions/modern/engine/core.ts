@@ -48,6 +48,11 @@ export interface FrameInfo {
   readonly velocity: number;
   readonly pointer: Readonly<PointerState>;
   readonly reduced: boolean;
+  /**
+   * Bumps whenever `invalidate()` asked for a redraw (and every frame while an `invalidate({ forMs })`
+   * window is open). Renderers fold it into their skeleton cache key.
+   */
+  readonly epoch: number;
 }
 
 /** Return true to request another frame. */
@@ -57,6 +62,13 @@ export interface EngineCore {
   register(registration: SectionRegistration, element: HTMLElement): () => void;
   subscribe(callback: FrameCallback): () => void;
   wake(): void;
+  /**
+   * Asks for the next frame to rebuild the skeletons even though scroll, viewport and every
+   * layout's `revision()` are unchanged: for time-based, non-scroll animations. With `forMs` the
+   * loop is kept alive and every frame in that window re-evaluates the layouts (tweens); without
+   * it a single rebuilt frame is requested. Cheap to call repeatedly (it only extends the window).
+   */
+  invalidate(options?: { readonly forMs?: number }): void;
   measure(): void;
   readonly reducedMotion: boolean;
   getViewport(): Viewport;
@@ -98,6 +110,9 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
   // After the registry changes the blend eases for a moment so threads never pop.
   let shownBlend = 0;
   let easeUntil = 0;
+  // `invalidate()` state: a counter renderers key their caches on, and an optional keep-alive window.
+  let epoch = 0;
+  let invalidateUntil = 0;
 
   const measure = (): void => {
     viewport = { w: window.innerWidth, h: window.innerHeight };
@@ -178,10 +193,15 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
       velocity,
       pointer,
       reduced: reducedMotion,
+      epoch,
     };
 
     let again =
       Math.abs(targetY - smoothY) > 0.05 || Math.abs(velocity) > 0.002 || time < easeUntil;
+    if (time < invalidateUntil) {
+      epoch += 1; // the next frame re-evaluates the layouts again
+      again = true;
+    }
     for (const callback of subscribers) {
       if (callback(frame) === true) again = true;
     }
@@ -285,6 +305,11 @@ export function createEngineCore({ reducedMotion }: CoreOptions): EngineCore {
       };
     },
     wake,
+    invalidate(options) {
+      epoch += 1;
+      if (options?.forMs) invalidateUntil = Math.max(invalidateUntil, time + options.forMs / 1000);
+      schedule();
+    },
     measure,
     reducedMotion,
     getViewport: () => viewport,
