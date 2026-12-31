@@ -12,7 +12,13 @@ import { getContent } from "../../../../content";
 import { useLanguage } from "../../../../features/i18n";
 import { SectionHeading } from "../../design-system/primitives";
 import { FOCUS_LINE, projectsLayout, projectsStore } from "../../engine/layouts/projects";
-import { useEngine, useFrame, useReducedMotion, useThreadSection } from "../../engine/hooks";
+import {
+  useEngine,
+  useFrame,
+  useInvalidate,
+  useReducedMotion,
+  useThreadSection,
+} from "../../engine/hooks";
 import { measureProjects } from "./measure";
 import { ProjectDetail } from "./ProjectDetail";
 import { ProjectFeature, ProjectRow } from "./ProjectItem";
@@ -25,8 +31,6 @@ import styles from "./Projects.module.css";
 const SECTION_ID = "projects";
 const FORK_EASE = cubicBezier(0.16, 1, 0.3, 1);
 const DETAIL_EXIT_MS = 420;
-/** Frames to keep the loop alive after the last change, so the renderer sees the final value. */
-const SETTLE_FRAMES = 3;
 
 /** Keeps `value` for `ms` after it turns null, so the exit animation has something to show. */
 function useLingering<T>(value: T | null, ms: number): T | null {
@@ -75,22 +79,13 @@ export function Projects() {
   const forkTween = useRef<Tween>(createTween(0, 0.6, FORK_EASE));
   const openRef = useRef(false);
   const origin = useRef<HTMLElement | null>(null);
-  const tail = useRef(0);
 
   /**
-   * The renderers rebuild a skeleton only when the scene (scroll `t`, viewport) or the registered
-   * layout function changes. The wind and the fork animate in TIME, without scrolling, so we hand
-   * the engine a fresh layout function (same behaviour, new identity) through the public
-   * `register()` whenever the store moved. See the report: an engine `invalidate()` replaces this.
+   * Renderers rebuild a skeleton only when scroll, the viewport or the engine epoch changed. The
+   * wind and the fork animate in TIME, without scrolling, so whenever the store moved we bump the
+   * epoch: the next frame (kept alive by the frame callback) draws the new value.
    */
-  const invalidate = useCallback(() => {
-    const section = sectionEl.current;
-    if (!section || !engine) return;
-    engine.register(
-      { id: SECTION_ID, layout: (t, vp) => projectsLayout(t, vp), progress: "pinned" },
-      section
-    );
-  }, [engine]);
+  const invalidate = useInvalidate();
 
   const measure = useCallback(() => {
     const section = sectionEl.current;
@@ -105,8 +100,7 @@ export function Projects() {
       tweens.current = []; // re-seeded silently on the next frame
     }
     invalidate();
-    engine?.wake();
-  }, [engine, invalidate]);
+  }, [invalidate]);
 
   useLayoutEffect(() => {
     measure();
@@ -170,11 +164,10 @@ export function Projects() {
     }
     if (!frame.reduced && !fork.isSettled(frame.time)) busy = true;
 
+    // The renderer already drew this frame: bump the epoch and ask for one more so it draws the
+    // value we just wrote (the last change therefore always lands).
     if (changed) {
       invalidate();
-      tail.current = SETTLE_FRAMES;
-    } else if (tail.current > 0) {
-      tail.current -= 1;
       busy = true;
     }
     return busy;
