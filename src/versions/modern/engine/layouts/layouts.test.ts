@@ -8,7 +8,10 @@ import {
 } from "../threads/skeleton";
 import {
   contactLayout,
+  contactStaticLayout,
+  educationSkillsLayout,
   experienceLayout,
+  finaleLayout,
   heroLayout,
   howAnchors,
   howFront,
@@ -18,7 +21,6 @@ import {
   howU,
   LANE_COUNT,
   projectsLayout,
-  skillsLayout,
 } from "./index";
 
 const DESKTOP = { w: 1440, h: 900 };
@@ -28,8 +30,10 @@ const all: Record<string, ThreadLayout> = {
   how: howIWorkLayout,
   projects: projectsLayout,
   experience: experienceLayout,
-  skills: skillsLayout,
+  skills: educationSkillsLayout,
   contact: contactLayout,
+  contactStatic: contactStaticLayout,
+  finale: finaleLayout,
 };
 
 function checkContract(sk: Skeleton): void {
