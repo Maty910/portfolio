@@ -101,8 +101,7 @@ export const projectsData = [
     images: [],
     links: {
       repo: "https://github.com/Maty910/KipuBankV3",
-      extra:
-        "https://sepolia.etherscan.io/address/0xb8634997588fb56c0178a07fc358cc40e5cd5086",
+      extra: "https://sepolia.etherscan.io/address/0xb8634997588fb56c0178a07fc358cc40e5cd5086",
     },
     title: { es: "KipuBankV3", en: "KipuBankV3" },
     summary: {
@@ -128,7 +127,7 @@ export const projectsData = [
       "/images/DF-Portfolio-1.webp",
       "/images/DF-Portfolio-2.webp",
       "/images/DF-Portfolio-3.webp",
-      "/images/DF-Portfolio-4.webp",
+      "/images/DF-Portfolio-4.webp"
     ),
     links: {
       repo: "https://github.com/Maty910/Portafolio-Marra",
@@ -169,7 +168,7 @@ export const projectsData = [
       "/images/SC-1.webp",
       "/images/SC-2.webp",
       "/images/SC-3.webp",
-      "/images/SC-4.webp",
+      "/images/SC-4.webp"
     ),
     links: {
       repo: "https://github.com/Maty910/sachito-refrigeracion",
@@ -199,7 +198,7 @@ export const projectsData = [
       "/images/HN-1.webp",
       "/images/HN-2.webp",
       "/images/HN-3.webp",
-      "/images/HN-4.webp",
+      "/images/HN-4.webp"
     ),
     links: {
       repo: "https://github.com/Maty910/proyecto-dominio",
@@ -215,7 +214,11 @@ export const projectsData = [
       en: "A hotel booking system with a RESTful API, a PostgreSQL database and Docker containers. It is organized around the domain, following clean code principles.",
     },
     highlights: {
-      es: ["API RESTful con PostgreSQL.", "Contenedores con Docker.", "Arquitectura orientada al dominio."],
+      es: [
+        "API RESTful con PostgreSQL.",
+        "Contenedores con Docker.",
+        "Arquitectura orientada al dominio.",
+      ],
       en: ["RESTful API with PostgreSQL.", "Docker containers.", "Domain-oriented architecture."],
     },
   },
