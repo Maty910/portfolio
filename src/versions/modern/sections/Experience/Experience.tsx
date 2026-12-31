@@ -87,7 +87,7 @@ export function Experience() {
   const register = useThreadSection({
     id: "experience",
     layout: measured.layout,
-    progress: "exit",
+    progress: "track",
   });
   const setSection = useCallback(
     (node: HTMLElement | null) => {
