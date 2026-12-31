@@ -1,0 +1,60 @@
+/*
+ * Self-hosted, OFL, latin subset, variable.
+ * Anybody (display): wght 100-900, wdth 50-150, 60 kB.
+ * Instrument Sans (text): wght 400-700, 29 kB.
+ * Martian Mono (labels): wght 100-800, 23 kB.
+ *
+ * Fallbacks are metric-adjusted so the swap does not move layout (no CLS):
+ * the display fallback is Arial scaled to Anybody's average advance at the hero's width axis.
+ */
+@font-face {
+  font-family: "Anybody HILOS";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url("./fonts/anybody-latin-wdth.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans HILOS";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/instrument-sans-latin-wght.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Martian Mono HILOS";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./fonts/martian-mono-latin-wght.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Anybody Fallback";
+  src: local("Arial Black"), local("Arial");
+  size-adjust: 112%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial");
+  size-adjust: 99%;
+  ascent-override: 93%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Martian Mono Fallback";
+  src: local("Courier New"), local("Menlo");
+  size-adjust: 104%;
+  ascent-override: 100%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
