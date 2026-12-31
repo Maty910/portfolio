@@ -2,10 +2,11 @@ import { ChevronLeft, ChevronRight, Code2, ExternalLink, Github, X } from "lucid
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../../features/i18n";
-import type { Project } from "../types";
+import type { ProjectCard } from "../viewModels";
+import { ProjectPlaceholder } from "./ProjectPlaceholder";
 
 type Props = {
-  project: Project | null;
+  project: ProjectCard | null;
   onClose: () => void;
 };
 
@@ -13,15 +14,7 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
   const { t } = useLanguage();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Normalizamos las imágenes: Si tu objeto project tiene 'images' (array) lo usa,
-  // sino usa 'image' (string) como array de 1 elemento.
-  // Podés simular más imágenes repitiendo la principal si querés probar el slider:
-  // const images = project ? [project.image, project.image, project.image] : [];
-  const images = project
-    ? Array.isArray(project.image)
-      ? project.image.filter((img) => img != null)
-      : [project.image].filter((img) => img != null)
-    : [];
+  const images = project?.images ?? [];
 
   const hasMultipleImages = images.length > 1;
 
@@ -152,7 +145,7 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
 
                       {/* Indicadores (Dots) */}
                       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 p-1.5 rounded-full bg-black/40 backdrop-blur-sm">
-                        {images.map((_: string, idx: number) => (
+                        {images.map((_, idx) => (
                           <button
                             key={idx}
                             onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
@@ -169,9 +162,7 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
                   )}
                 </>
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-text-primary/5 text-text-secondary text-sm">
-                  {t("projectModal.noImages")}
-                </div>
+                <ProjectPlaceholder title={project.title} size="modal" />
               )}
             </div>
 
@@ -210,9 +201,9 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
                   </a>
                 )}
 
-                {project.githubUrl && (
+                {project.repoUrl && (
                   <a
-                    href={project.githubUrl}
+                    href={project.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold no-underline transition-all duration-200 
@@ -221,6 +212,20 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
                   >
                     <Github size={18} />
                     {t("projects.links.code")}
+                  </a>
+                )}
+
+                {project.extraUrl && (
+                  <a
+                    href={project.extraUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold no-underline transition-all duration-200 
+                               bg-text-primary/5 text-text-primary border border-text-primary/10 
+                               hover:bg-text-primary/10 hover:border-text-primary/20"
+                  >
+                    <ExternalLink size={18} />
+                    {t("projects.links.extra")}
                   </a>
                 )}
               </div>
