@@ -1,14 +1,17 @@
 import { ArrowUpRight, Check, Copy, Github, Linkedin, MessageSquare, Send } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
+import { getSocialUrl } from "../viewModels";
 
 export function Contact() {
   const { t } = useLanguage();
+  const { profile } = useContent();
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.preventDefault();
-    navigator.clipboard.writeText("contact@mchacon.dev");
+    navigator.clipboard.writeText(profile.email);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -61,7 +64,7 @@ export function Contact() {
               {/* Botones */}
               <div className="flex gap-2 w-full md:w-auto max-[880px]:flex-row">
                 <a
-                  href="mailto:contact@mchacon.dev"
+                  href={`mailto:${profile.email}`}
                   className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-text-primary font-bold hover:opacity-90 hover:scale-105 hover:shadow-lg hover:shadow-primary/30 transition-all duration-500 group group/mail btn-shiny no-underline"
                 >
                   <div className="absolute inset-0 -translate-x-full group-hover/mail:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
@@ -91,7 +94,7 @@ export function Contact() {
 
           {/* Card: LinkedIn */}
           <a
-            href="https://www.linkedin.com/in/matias-chacon-t934/"
+            href={getSocialUrl(profile, "linkedin")}
             target="_blank"
             rel="noopener noreferrer"
             className="group relative flex flex-col max-[880px]:flex-row max-[880px]:items-center gap-4 max-[880px]:gap-3 p-5 max-[880px]:p-4 rounded-xl bg-text-primary/5 border border-text-primary/10 transition-all duration-300 ease-out hover:bg-text-primary/10 hover:border-primary/30 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] overflow-hidden animate-in fade-in slide-in-from-bottom-8 cursor-pointer no-underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
@@ -127,7 +130,7 @@ export function Contact() {
 
           {/* Card: GitHub */}
           <a
-            href="https://github.com/Maty910"
+            href={getSocialUrl(profile, "github")}
             target="_blank"
             rel="noopener noreferrer"
             className="group relative flex flex-col max-[880px]:flex-row max-[880px]:items-center gap-4 max-[880px]:gap-3 p-5 max-[880px]:p-4 rounded-xl bg-text-primary/5 border border-text-primary/10 transition-all duration-300 ease-out hover:bg-text-primary/10 hover:border-primary/30 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] overflow-hidden animate-in fade-in slide-in-from-bottom-8 cursor-pointer no-underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
