@@ -74,7 +74,9 @@ describe("linkEducation (real content)", () => {
   it("keeps non-technical listed labels as extras instead of dropping or forcing them", () => {
     const uba = links.byEducation.get("uba-psychology");
     expect(uba?.skillIds).toEqual([]);
-    expect(uba?.extra).toEqual(expect.arrayContaining(["Psicología Cognitiva", "Research Methods"]));
+    expect(uba?.extra).toEqual(
+      expect.arrayContaining(["Psicología Cognitiva", "Research Methods"])
+    );
     const cilsa = links.byEducation.get("cilsa-testing");
     expect(cilsa?.extra).toEqual(expect.arrayContaining(["Selenium WebDriver", "Robot Framework"]));
     // A label that matched a skill is not repeated as an extra.
