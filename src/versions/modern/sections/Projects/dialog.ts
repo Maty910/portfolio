@@ -1,0 +1,95 @@
+/**
+ * Small, framework-free helpers for the project dialog: Tab trapping, and "dim the rest of the page
+ * but keep the thread" (the canvas must stay visible under the detail layer).
+ */
+
+export const FOCUSABLE =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+
+/** Next index when tabbing inside a trap of `count` focusables; -1 means "no focusables". */
+export function wrapIndex(count: number, current: number, backwards: boolean): number {
+  if (count <= 0) return -1;
+  if (current < 0) return backwards ? count - 1 : 0;
+  return backwards ? (current - 1 + count) % count : (current + 1) % count;
+}
+
+export function focusables(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => !el.hasAttribute("inert") && el.getClientRects().length > 0
+  );
+}
+
+/** Keeps Tab / Shift+Tab inside `container`. Returns true when it handled the event. */
+export function trapTab(event: KeyboardEvent, container: HTMLElement): boolean {
+  if (event.key !== "Tab" || event.defaultPrevented) return false;
+  const list = focusables(container);
+  const active = document.activeElement as HTMLElement | null;
+  const at = active ? list.indexOf(active) : -1;
+  const outside = !active || !container.contains(active) || active === container;
+  const next = wrapIndex(list.length, outside ? -1 : at, event.shiftKey);
+  if (next < 0) {
+    event.preventDefault();
+    container.focus();
+    return true;
+  }
+  const atEdge = outside || (event.shiftKey ? at === 0 : at === list.length - 1);
+  if (atEdge) {
+    event.preventDefault();
+    list[next].focus();
+    return true;
+  }
+  return false;
+}
+
+interface Saved {
+  readonly el: HTMLElement;
+  readonly opacity: string;
+  readonly transition: string;
+  readonly pointer: string;
+  readonly inert: boolean;
+}
+
+/**
+ * Everything on the page that is not an ancestor of `layer`, and not the threads stage, becomes
+ * inert and fades out; the thread stays. Returns the function that puts it all back.
+ * `keep` are elements (the stage canvas) that must stay visible and untouched.
+ */
+export function dimPage(
+  root: HTMLElement,
+  layer: HTMLElement,
+  keep: readonly Element[],
+  ms: number
+): () => void {
+  const saved: Saved[] = [];
+  for (const child of Array.from(root.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    if (
+      child === layer ||
+      child.contains(layer) ||
+      keep.some((k) => child === k || child.contains(k))
+    )
+      continue;
+    saved.push({
+      el: child,
+      opacity: child.style.opacity,
+      transition: child.style.transition,
+      pointer: child.style.pointerEvents,
+      inert: child.hasAttribute("inert"),
+    });
+    child.style.transition = `opacity ${ms}ms var(--ease-out)`;
+    child.style.opacity = "0";
+    child.style.pointerEvents = "none";
+    child.setAttribute("inert", "");
+  }
+  return () => {
+    for (const s of saved) {
+      s.el.style.opacity = s.opacity;
+      s.el.style.pointerEvents = s.pointer;
+      if (!s.inert) s.el.removeAttribute("inert");
+      // Let the fade-back play, then give the element its own transition back.
+      window.setTimeout(() => {
+        s.el.style.transition = s.transition;
+      }, ms + 40);
+    }
+  };
+}
