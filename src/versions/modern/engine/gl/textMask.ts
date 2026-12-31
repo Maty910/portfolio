@@ -40,13 +40,25 @@ export function stretchKeyword(percent: number): CanvasFontStretch {
 
 export const MASK_SCALE = 0.5;
 
+/** The mask must show what the DOM shows: apply the element's text-transform. */
+export function transformedText(text: string, textTransform: string): string {
+  switch (textTransform) {
+    case "uppercase":
+      return text.toLocaleUpperCase();
+    case "lowercase":
+      return text.toLocaleLowerCase();
+    default:
+      return text;
+  }
+}
+
 export function readMaskLines(elements: readonly HTMLElement[]): MaskLine[] {
   return elements.map((el) => {
     const rect = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     const stretch = Number.parseFloat(style.fontStretch);
     return {
-      text: el.textContent ?? "",
+      text: transformedText(el.textContent ?? "", style.textTransform),
       left: rect.left,
       top: rect.top,
       height: rect.height,
