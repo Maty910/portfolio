@@ -6,8 +6,13 @@ import { clamp, range, smoothstep } from "./math";
  *   Sections that are not taller than the viewport stay at 0.
  * - "enter": 0 when the section is one viewport below, 1 when its top reaches the viewport top.
  * - "exit": 0 when its top is at the viewport top, 1 when its bottom leaves.
+ * - "track": enter-aware. NEGATIVE during the first-viewport entrance (-1 when the section is one
+ *   viewport below, 0 when its top reaches the viewport top), then 0 -> 1 over the section's own
+ *   scroll (height - viewport when taller than the viewport, else its height). Layouts that must
+ *   line threads up with content while morphing in from the previous layout read `t < 0` as "my top
+ *   is `-t` viewports below the viewport top". Only layouts that opt into this mode ever see t < 0.
  */
-export type ProgressMode = "pinned" | "enter" | "exit";
+export type ProgressMode = "pinned" | "enter" | "exit" | "track";
 
 export interface SectionMetrics {
   readonly id: string;
@@ -37,6 +42,12 @@ export function sectionProgress(m: SectionMetrics, scrollY: number, vh: number):
     case "pinned": {
       const span = m.height - vh;
       return span > 1 ? range(m.top, m.top + span, scrollY) : 0;
+    }
+    case "track": {
+      const offset = (scrollY - m.top) / vh;
+      if (offset < 0) return Math.max(offset, -1);
+      const span = m.height > vh + 1 ? m.height - vh : m.height;
+      return span > 1 ? clamp(offset * (vh / span)) : 0;
     }
   }
 }
