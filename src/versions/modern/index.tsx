@@ -6,11 +6,14 @@ import "./design-system/globals.css";
 import { ThreadsStage } from "./engine/ThreadsStage";
 import { EngineProvider } from "./engine/EngineProvider";
 import { strings } from "./i18n";
-import { Footer } from "./layout/Footer";
 import { Nav } from "./layout/Nav";
+import { Contact } from "./sections/Contact/Contact";
+import { Finale } from "./sections/Contact/Finale";
+import { EducationSkills } from "./sections/EducationSkills/EducationSkills";
+import { Experience } from "./sections/Experience/Experience";
 import { Hero } from "./sections/Hero/Hero";
 import { HowIWork } from "./sections/HowIWork/HowIWork";
-import { ContactStub, ExperienceStub, ProjectsStub, SkillsStub } from "./sections/Stubs/Stubs";
+import { Projects } from "./sections/Projects/Projects";
 import styles from "./modern.module.css";
 
 /** Themes the global version pill (rendered by VersionRoot) while this version is mounted. */
@@ -52,12 +55,12 @@ function Page() {
       <main id="main">
         <Hero nameLines={nameLines} />
         <HowIWork />
-        <ProjectsStub />
-        <ExperienceStub />
-        <SkillsStub />
-        <ContactStub />
+        <Projects />
+        <Experience />
+        <EducationSkills />
+        <Contact />
       </main>
-      <Footer />
+      <Finale />
     </div>
   );
 }
