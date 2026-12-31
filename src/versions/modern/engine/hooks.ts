@@ -56,3 +56,17 @@ export function useFrame(callback: FrameCallback): void {
     return core.subscribe((frame) => ref.current(frame));
   }, [core]);
 }
+
+/**
+ * Stable `invalidate` for time-based, non-scroll animations (see EngineCore.invalidate). Safe to
+ * call before the engine exists (no-op) and every render.
+ */
+export function useInvalidate(): EngineCore["invalidate"] {
+  const core = useEngine();
+  return useCallback(
+    (options) => {
+      core?.invalidate(options);
+    },
+    [core]
+  );
+}
