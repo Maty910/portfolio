@@ -75,7 +75,7 @@ describe("linkEducation (real content)", () => {
     const uba = links.byEducation.get("uba-psychology");
     expect(uba?.skillIds).toEqual([]);
     expect(uba?.extra).toEqual(
-      expect.arrayContaining(["Psicología Cognitiva", "Research Methods"])
+      expect.arrayContaining(["Cognitive Psychology", "Research Methods"])
     );
     const cilsa = links.byEducation.get("cilsa-testing");
     expect(cilsa?.extra).toEqual(expect.arrayContaining(["Selenium WebDriver", "Robot Framework"]));
