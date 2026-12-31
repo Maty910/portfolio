@@ -43,6 +43,13 @@ function Projects() {
     `position: sticky; height: 100dvh` stage inside (see `HowIWork`). Native scroll, no scroll-jacking.
   - `"enter"`: `t` 0→1 while the section travels from one viewport below up to the viewport top.
   - `"exit"`: `t` 0→1 while the section scrolls out (used by the hero).
+  - `"track"` (enter-aware): `t` is **negative** during the first-viewport entrance (−1 when the
+    section is one viewport below, 0 when its top reaches the viewport top), then 0→1 over the
+    section's own scroll (`height − viewport` when taller than the viewport, else its height). Use it
+    when threads must line up with moving content while morphing in from the previous layout:
+    `t < 0` means "my top is `−t` viewports below the viewport top", so e.g. offset your lanes'
+    `y` by `−t * vp.h`. Only layouts registered with `"track"` ever receive `t < 0`; check for it
+    explicitly, everything else keeps `t ∈ [0, 1]`.
 
 The engine blends layout _k_ into layout _k+1_ while _k+1_ enters, then runs _k+1_'s own `t`. You get
 the morph for free; every layout only has to be good on its own.
@@ -76,6 +83,25 @@ Rules for layout authors:
 4. `front` < 1 renders the unbuilt part of the threads as a dim scaffold with a bright head: scrub it
    with `t` to "draw" a path as the user scrolls.
 5. Add a test next to the layout (`layouts.test.ts` runs every registered layout through the contract).
+
+### Lane look: `tone` and `opacity` (optional)
+
+```ts
+buildLane(a, b, at, { tone: TONES.ember, opacity: 0.6 });
+// or on a hand-built lane: { slotStart, slotEnd, knots, tone, opacity }
+```
+
+- `tone` (0..1) tints the lane across the brand palette: `TONES.violet` 0, `TONES.indigo` 1/3,
+  `TONES.cream` 2/3, `TONES.ember` 1 (ember keeps its meaning: _checkpoint_; use it sparingly). Values
+  in between blend. Absent = the default, each thread its own violet→indigo mix. Between two layouts
+  the tone blends along the same morph wave as positions.
+- `opacity` (0..1, default 1) scales the **whole** lane in both renderers: threads, halo, pulses,
+  lit head, bands (claims / gate) and the intro weave. `0` truly hides it: the GL vertex shader
+  discards every vertex (no fill cost) and Canvas 2D skips the threads, so `glow: 0` tricks and stray
+  band light are no longer needed.
+- Transport: `tone` / `opacity` ride in the previously unused `uMeta.z / .w` of the lane's meta row
+  (`gl/pack.ts`, tone `-1` = default). Canvas 2D batches strokes by (tone, opacity); the default field
+  is still four strokes.
 
 ### Live layout inputs: `revision()` (optional)
 
@@ -126,6 +152,23 @@ property: the engine's smoothed progress is written once per frame with `useFram
   viewport; `howIWork.test.ts` checks it over a grid of viewports.
 - Ribbons crease where the centerline bends tighter than their own half-width. Keep sways small for
   the lane's `hw` (`maxFoldFreeAmplitude` in `layouts/hero.ts` is the reusable bound).
+
+## Lazy sections (registering after mount)
+
+Sections may be `React.lazy`-loaded below the fold. The registry is order-independent (sorted by
+measured `top`) and tolerant of late registration:
+
+- `register` / unregister only mark the registry dirty; it is re-measured **once, at the start of the
+  next frame**, so several sections mounting in one commit cost one measurement and no forced layout,
+  and the first frame that draws them already knows their geometry.
+- After a registry change the scene blend **eases** (about 0.5 s, τ 120 ms) from what was on screen
+  to the new target, so a section that appears right below the viewport morphs in instead of popping.
+- Give the Suspense fallback the section's anchor: an element with the **same `id`** and a
+  `min-height` close to the real section (and the section's top padding), so nav anchors resolve,
+  scroll position does not jump when the real section replaces it, and lower sections keep their
+  place. The placeholder itself is not registered, so it contributes no layout until the real
+  section mounts.
+- The section's own `ResizeObserver` keeps later geometry (images, fonts) in sync.
 
 ## Window events
 
