@@ -195,6 +195,13 @@
   outline-offset: 6px;
   background-size: 100% 0.05em;
 }
+/* The company name is a link and a heading: on touch it must still be a 44px target. */
+@media (pointer: coarse) {
+  .companyLink {
+    display: inline-block;
+    min-height: 44px;
+  }
+}
 
 .role {
   margin: calc(var(--s-2) * -1) 0 0;
