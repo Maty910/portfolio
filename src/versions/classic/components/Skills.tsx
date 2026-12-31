@@ -1,29 +1,36 @@
 import {
   BrainCircuit,
+  Bot,
   Code2,
   Cpu,
   Database,
   Globe,
   Layout,
+  Plug,
   Sparkles,
   Terminal,
   Wrench,
+  type LucideIcon,
 } from "lucide-react";
 import React from "react";
+import type { IconType } from "react-icons";
 import {
   SiCanva,
+  SiClaude,
   SiCss3,
+  SiDjango,
   SiDocker,
   SiExpress,
   SiFigma,
   SiGit,
   SiGithub,
   SiGithubcopilot,
+  SiGraphql,
   SiHtml5,
   SiJavascript,
-  SiJson,
   SiMongodb,
   SiNetlify,
+  SiNextdotjs,
   SiNodedotjs,
   SiPostgresql,
   SiPostman,
@@ -37,79 +44,81 @@ import {
   SiTypescript,
 } from "react-icons/si";
 import { VscVscode } from "react-icons/vsc";
+import type { SkillCategoryId, SoftSkillId } from "../../../domain";
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 import type { Section } from "../types";
 
 interface SkillsProps {
   setActiveSection?: (section: Section) => void;
 }
 
-// --- DATA CONFIGURATION ---
-const SKILL_CATEGORIES = [
-  {
-    id: "frontend_ui",
-    title: "Frontend & UI",
-    icon: Layout,
-    // Colores semánticos para los acentos
-    accentClass: "text-purple-500",
-    borderClass: "group-hover:border-purple-500/30",
-    skills: [
-      { name: "React", icon: SiReact, color: "var(--color-react)" },
-      { name: "TypeScript", icon: SiTypescript, color: "var(--color-typescript)" },
-      { name: "Tailwind", icon: SiTailwindcss, color: "var(--color-tailwind)" },
-      { name: "HTML5", icon: SiHtml5, color: "var(--color-html5)" },
-      { name: "CSS3", icon: SiCss3, color: "var(--color-css3)" },
-      { name: "JavaScript", icon: SiJavascript, color: "var(--color-javascript)" },
-      { name: "Figma", icon: SiFigma, color: "var(--color-figma)" },
-      { name: "Canva", icon: SiCanva, color: "var(--color-canva)" },
-    ],
-  },
-  {
-    id: "backend_data",
-    title: "Backend & Data",
-    icon: Database,
-    accentClass: "text-emerald-500",
-    borderClass: "group-hover:border-emerald-500/30",
-    skills: [
-      { name: "Node.js", icon: SiNodedotjs, color: "var(--color-nodejs)" },
-      { name: "Express", icon: SiExpress, color: "var(--color-express)" },
-      { name: "Python", icon: SiPython, color: "var(--color-python)" },
-      { name: "PostgreSQL", icon: SiPostgresql, color: "var(--color-postgresql)" },
-      { name: "MongoDB", icon: SiMongodb, color: "var(--color-mongodb)" },
-      { name: "SQLite", icon: SiSqlite, color: "var(--color-sqlite)" },
-      { name: "JSON", icon: SiJson, color: "var(--color-json)" },
-      { name: "Solidity", icon: SiSolidity, color: "var(--color-solidity)" },
-    ],
-  },
-  {
-    id: "tools_devops",
-    title: "Tools & DevOps",
-    icon: Wrench,
-    accentClass: "text-blue-500",
-    borderClass: "group-hover:border-blue-500/30",
-    skills: [
-      { name: "Git", icon: SiGit, color: "var(--color-git)" },
-      { name: "GitHub", icon: SiGithub, color: "var(--color-github)" },
-      { name: "VS Code", icon: VscVscode, color: "var(--color-vscode)" },
-      { name: "Postman", icon: SiPostman, color: "var(--color-postman)" },
-      { name: "Netlify", icon: SiNetlify, color: "var(--color-netlify)" },
-      { name: "Docker", icon: SiDocker, color: "var(--color-docker)" },
-      { name: "Prisma", icon: SiPrisma, color: "var(--color-prisma)" },
-      { name: "typeORM", icon: SiTypeorm, color: "var(--color-typeorm)" },
-      { name: "Copilot", icon: SiGithubcopilot, color: "var(--color-copilot)" },
-    ],
-  },
-];
+// --- PRESENTATION CONFIGURATION ---
+// Names, titles and membership come from src/content; this only maps ids to visuals.
+interface SkillVisual {
+  icon: IconType | LucideIcon;
+  color: string;
+}
 
-const SOFT_SKILLS = [
-  { key: "problemSolving", icon: BrainCircuit, color: "text-purple-500" },
-  { key: "teamWork", icon: Globe, color: "text-blue-500" },
-  { key: "fastLearning", icon: Sparkles, color: "text-amber-500" },
-  { key: "adaptability", icon: Code2, color: "text-emerald-500" },
-];
+const FALLBACK_VISUAL: SkillVisual = { icon: Code2, color: "var(--color-primary)" };
+
+const SKILL_VISUALS: Readonly<Record<string, SkillVisual>> = {
+  react: { icon: SiReact, color: "var(--color-react)" },
+  typescript: { icon: SiTypescript, color: "var(--color-typescript)" },
+  "next-js": { icon: SiNextdotjs, color: "var(--color-nextjs)" },
+  "react-native": { icon: SiReact, color: "var(--color-react)" },
+  tailwind: { icon: SiTailwindcss, color: "var(--color-tailwind)" },
+  html5: { icon: SiHtml5, color: "var(--color-html5)" },
+  css3: { icon: SiCss3, color: "var(--color-css3)" },
+  javascript: { icon: SiJavascript, color: "var(--color-javascript)" },
+  figma: { icon: SiFigma, color: "var(--color-figma)" },
+  canva: { icon: SiCanva, color: "var(--color-canva)" },
+  "node-js": { icon: SiNodedotjs, color: "var(--color-nodejs)" },
+  express: { icon: SiExpress, color: "var(--color-express)" },
+  python: { icon: SiPython, color: "var(--color-python)" },
+  django: { icon: SiDjango, color: "var(--color-django)" },
+  graphql: { icon: SiGraphql, color: "var(--color-graphql)" },
+  postgresql: { icon: SiPostgresql, color: "var(--color-postgresql)" },
+  mongodb: { icon: SiMongodb, color: "var(--color-mongodb)" },
+  sqlite: { icon: SiSqlite, color: "var(--color-sqlite)" },
+  solidity: { icon: SiSolidity, color: "var(--color-solidity)" },
+  git: { icon: SiGit, color: "var(--color-git)" },
+  github: { icon: SiGithub, color: "var(--color-github)" },
+  docker: { icon: SiDocker, color: "var(--color-docker)" },
+  postman: { icon: SiPostman, color: "var(--color-postman)" },
+  netlify: { icon: SiNetlify, color: "var(--color-netlify)" },
+  prisma: { icon: SiPrisma, color: "var(--color-prisma)" },
+  typeorm: { icon: SiTypeorm, color: "var(--color-typeorm)" },
+  "vs-code": { icon: VscVscode, color: "var(--color-vscode)" },
+  claude: { icon: SiClaude, color: "var(--color-claude)" },
+  opencode: { icon: Terminal, color: "var(--color-primary)" },
+  mcp: { icon: Plug, color: "var(--color-primary)" },
+  copilot: { icon: SiGithubcopilot, color: "var(--color-copilot)" },
+};
+
+interface CategoryVisual {
+  icon: LucideIcon;
+  // Colores semánticos para los acentos
+  accentClass: string;
+}
+
+const CATEGORY_VISUALS: Readonly<Record<SkillCategoryId, CategoryVisual>> = {
+  frontend_ui: { icon: Layout, accentClass: "text-purple-500" },
+  backend_data: { icon: Database, accentClass: "text-emerald-500" },
+  tools_devops: { icon: Wrench, accentClass: "text-blue-500" },
+  ai_agents: { icon: Bot, accentClass: "text-rose-500" },
+};
+
+const SOFT_SKILL_VISUALS: Readonly<Record<SoftSkillId, { icon: LucideIcon; color: string }>> = {
+  problemSolving: { icon: BrainCircuit, color: "text-purple-500" },
+  teamWork: { icon: Globe, color: "text-blue-500" },
+  fastLearning: { icon: Sparkles, color: "text-amber-500" },
+  adaptability: { icon: Code2, color: "text-emerald-500" },
+};
 
 export function Skills({ setActiveSection }: SkillsProps) {
   const { t } = useLanguage();
+  const { skills, softSkills } = useContent();
 
   const scrollToSection = (sectionId: Section) => {
     const section = document.getElementById(sectionId);
@@ -153,57 +162,63 @@ export function Skills({ setActiveSection }: SkillsProps) {
 
         {/* Grid de Skills - Cards con estilo unificado Glass */}
         <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6 mb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
-          {SKILL_CATEGORIES.map((category, categoryIndex) => (
-            <div
-              key={category.title}
-              className="group flex flex-col p-6 rounded-xl h-full
+          {skills.map((category, categoryIndex) => {
+            const visual = CATEGORY_VISUALS[category.id];
+            return (
+              <div
+                key={category.id}
+                className="group flex flex-col p-6 rounded-xl h-full
                           bg-text-primary/5 border border-text-primary/10
                           hover:bg-text-primary/10 hover:border-primary/30 
                           hover:shadow-lg hover:-translate-y-1
                           transition-all duration-300 ease-out"
-              style={{
-                animationDelay: `${150 + categoryIndex * 100}ms`,
-              }}
-            >
-              {/* Header de la Tarjeta */}
-              <div className="flex items-center gap-3 mb-6">
-                <div
-                  className={`p-2 rounded-lg bg-bg-base border border-text-primary/10 shadow-sm ${category.accentClass}`}
-                >
-                  <category.icon className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-text-primary text-xl tracking-wide">
-                  {t(`skills.categories.${category.id}.title`) || category.title}
-                </h3>
-              </div>
-
-              {/* Grid de Badges */}
-              <div className="flex flex-wrap gap-2.5 content-start">
-                {category.skills.map((skill) => (
+                style={{
+                  animationDelay: `${150 + categoryIndex * 100}ms`,
+                }}
+              >
+                {/* Header de la Tarjeta */}
+                <div className="flex items-center gap-3 mb-6">
                   <div
-                    key={skill.name}
-                    className="group/skill relative flex items-center gap-2 px-3 py-1.5 rounded-lg 
+                    className={`p-2 rounded-lg bg-bg-base border border-text-primary/10 shadow-sm ${visual.accentClass}`}
+                  >
+                    <visual.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-text-primary text-xl tracking-wide">
+                    {category.title}
+                  </h3>
+                </div>
+
+                {/* Grid de Badges */}
+                <div className="flex flex-wrap gap-2.5 content-start">
+                  {category.skills.map((skill) => {
+                    const { icon: SkillIcon, color } = SKILL_VISUALS[skill.id] ?? FALLBACK_VISUAL;
+                    return (
+                      <div
+                        key={skill.id}
+                        className="group/skill relative flex items-center gap-2 px-3 py-1.5 rounded-lg 
                                border border-text-primary/10 cursor-default overflow-hidden
                                bg-bg-base 
                                hover:border-primary/30 hover:shadow-md
                                transition-all duration-300 ease-out"
-                    style={{ "--skill-color": skill.color } as React.CSSProperties}
-                  >
-                    {/* Fondo sutil al hacer hover */}
-                    <div className="absolute inset-0 opacity-0 group-hover/skill:opacity-5 transition-opacity duration-300 bg-[var(--skill-color)]" />
+                        style={{ "--skill-color": color } as React.CSSProperties}
+                      >
+                        {/* Fondo sutil al hacer hover */}
+                        <div className="absolute inset-0 opacity-0 group-hover/skill:opacity-5 transition-opacity duration-300 bg-[var(--skill-color)]" />
 
-                    <skill.icon
-                      className="w-4 h-4 transition-transform duration-300 group-hover/skill:scale-110"
-                      style={{ color: skill.color }}
-                    />
-                    <span className="text-sm font-medium text-text-secondary group-hover/skill:text-text-primary transition-colors duration-300">
-                      {skill.name}
-                    </span>
-                  </div>
-                ))}
+                        <SkillIcon
+                          className="w-4 h-4 transition-transform duration-300 group-hover/skill:scale-110"
+                          style={{ color }}
+                        />
+                        <span className="text-sm font-medium text-text-secondary group-hover/skill:text-text-primary transition-colors duration-300">
+                          {skill.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* --- Bottom Row: Soft Skills & CTA --- */}
@@ -220,22 +235,25 @@ export function Skills({ setActiveSection }: SkillsProps) {
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {SOFT_SKILLS.map((skill) => (
-                <div
-                  key={skill.key}
-                  className="flex flex-col items-center justify-center p-4 rounded-xl bg-bg-base border border-text-primary/10 
+              {softSkills.map((skill) => {
+                const { icon: SoftIcon, color } = SOFT_SKILL_VISUALS[skill.id];
+                return (
+                  <div
+                    key={skill.id}
+                    className="flex flex-col items-center justify-center p-4 rounded-xl bg-bg-base border border-text-primary/10 
                              hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5
                              transition-all duration-300 text-center gap-3 group/soft cursor-default h-full"
-                >
-                  <skill.icon
-                    size={24}
-                    className={`${skill.color} group-hover/soft:scale-110 transition-transform duration-300`}
-                  />
-                  <span className="text-sm font-medium text-text-secondary group-hover/soft:text-text-primary transition-colors">
-                    {t(`skills.soft.${skill.key}`) || skill.key}
-                  </span>
-                </div>
-              ))}
+                  >
+                    <SoftIcon
+                      size={24}
+                      className={`${color} group-hover/soft:scale-110 transition-transform duration-300`}
+                    />
+                    <span className="text-sm font-medium text-text-secondary group-hover/soft:text-text-primary transition-colors">
+                      {skill.label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
