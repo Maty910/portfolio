@@ -1,4 +1,4 @@
-import type { ProfileData } from "../domain";
+import type { Locale, Profile, ProfileData } from "../domain";
 
 export const profileData = {
   name: "Matías Chacón",
@@ -52,3 +52,23 @@ export const profileData = {
     en: "Open to full-time remote work",
   },
 } as const satisfies ProfileData;
+
+export const resolveProfile = (data: ProfileData, locale: Locale): Profile => ({
+  name: data.name,
+  email: data.email,
+  website: data.website,
+  timezone: data.timezone,
+  utcOffset: data.utcOffset,
+  socials: data.socials,
+  cv: data.cv[locale],
+  role: data.role[locale],
+  tagline: data.tagline[locale],
+  headline: data.headline[locale],
+  bio: data.bio[locale],
+  location: data.location[locale],
+  languages: data.languages,
+  availability: data.availability[locale],
+});
+
+/** Lives next to the data (not in `index.ts`) so first paint can import it without the rest. */
+export const getProfile = (locale: Locale): Profile => resolveProfile(profileData, locale);
