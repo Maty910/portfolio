@@ -42,11 +42,14 @@ function Fallback() {
 
 export function VersionRoot({ loaders, labels }: VersionRootProps) {
   const { version, switchTo } = useSiteVersion();
+  // Stable identity: lazy components are cached at module level (see getLazy).
+  // oxlint-disable-next-line react/static-components
   const Active = getLazy(loaders[version]);
 
   return (
     <>
       <Suspense fallback={<Fallback />}>
+        {/* oxlint-disable-next-line react/static-components */}
         <Active />
       </Suspense>
       <VersionSwitch version={version} onSwitch={switchTo} labels={labels} />
