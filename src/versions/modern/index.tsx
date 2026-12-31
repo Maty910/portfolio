@@ -10,6 +10,7 @@ import { DeferredSection } from "./layout/DeferredSection";
 import { LazySections } from "./layout/lazySections";
 import { Nav } from "./layout/Nav";
 import { useLazyGate } from "./layout/useLazyGate";
+import { useVersionPillVisibility } from "./layout/useVersionPillVisibility";
 import { Hero } from "./sections/Hero/Hero";
 import { HowIWork } from "./sections/HowIWork/HowIWork";
 import styles from "./modern.module.css";
@@ -43,6 +44,7 @@ function Page() {
   const nameLines = useRef<HTMLElement[]>([]);
   const gate = useLazyGate();
   useVersionPillTheme();
+  useVersionPillVisibility();
 
   return (
     <div className={`hilos ${styles.root}`}>
