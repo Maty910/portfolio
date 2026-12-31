@@ -248,7 +248,7 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     resize(f.viewport.w, f.viewport.h);
     const { scene } = f;
     const ringing = stepPluck(f);
-    const nextKey = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(3)}:${scene.tTo.toFixed(3)}:${scene.blend.toFixed(3)}:${w}x${h}:${layoutRevision(f.sections[scene.from].layout)}:${layoutRevision(f.sections[scene.to].layout)}`;
+    const nextKey = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(3)}:${scene.tTo.toFixed(3)}:${scene.blend.toFixed(3)}:${w}x${h}:${layoutRevision(f.sections[scene.from].layout)}:${layoutRevision(f.sections[scene.to].layout)}:${f.epoch}`;
     if (!ringing && nextKey === key) return false;
     const now = performance.now();
     if (now - drawnAt < MIN_INTERVAL) return true; // try again next frame, capped to ~30 fps
