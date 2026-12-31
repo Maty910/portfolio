@@ -1,7 +1,9 @@
 import { useLanguage } from "../../../features/i18n";
+import { useContent } from "../hooks/useContent";
 
 export function Footer() {
   const { t } = useLanguage();
+  const { profile } = useContent();
   return (
     <footer
       id="footer"
@@ -15,7 +17,7 @@ export function Footer() {
       `}
     >
       <p className="text-xs text-[var(--text-muted)] font-medium tracking-wide">
-        &copy; {new Date().getFullYear()} Matías Chacón. {t("footer.copyRight")}
+        &copy; {new Date().getFullYear()} {profile.name}. {t("footer.copyRight")}
       </p>
     </footer>
   );
