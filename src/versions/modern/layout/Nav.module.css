@@ -10,6 +10,47 @@
   padding: 0 var(--gutter);
 }
 
+/*
+ * A scrim, not a bar: content scrolls under the transparent nav everywhere, so its top edge is
+ * dimmed enough for the nav to stay legible over giant headings and body text. Hidden at the very
+ * top (the hero field is the first thing seen) and eased in over the first screen of scroll.
+ */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -24px;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.13 0.02 290 / 0.9),
+    oklch(0.13 0.02 290 / 0.68) 55%,
+    oklch(0.13 0.02 290 / 0)
+  );
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .bar::before {
+    opacity: 0;
+    animation: scrim linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 240px;
+  }
+}
+
+@keyframes scrim {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
