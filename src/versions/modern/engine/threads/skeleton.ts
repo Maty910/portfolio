@@ -65,7 +65,12 @@ export interface Skeleton {
   readonly highlights: readonly [Highlight, Highlight];
 }
 
-export type ThreadLayout = (t: number, vp: Viewport) => Skeleton;
+export type ThreadLayout = ((t: number, vp: Viewport) => Skeleton) & {
+  /** Optional: bumps when a layout's live (non-scroll) inputs change, so renderers rebuild it. */
+  readonly revision?: () => number;
+};
+
+export const layoutRevision = (layout: ThreadLayout): number => layout.revision?.() ?? 0;
 
 export const NO_HIGHLIGHT: Highlight = { x: 0, hw: 1, strength: 0, hue: 0 };
 
