@@ -329,7 +329,7 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     // --- Skeletons (only rebuilt when their inputs changed) ---
     const secA = sections[scene.from];
     const secB = sections[scene.to];
-    const key = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(4)}:${scene.tTo.toFixed(4)}:${viewport.w}x${viewport.h}:${layoutRevision(secA.layout)}:${layoutRevision(secB.layout)}`;
+    const key = `${scene.from}:${scene.to}:${scene.tFrom.toFixed(4)}:${scene.tTo.toFixed(4)}:${viewport.w}x${viewport.h}:${layoutRevision(secA.layout)}:${layoutRevision(secB.layout)}:${f.epoch}`;
     if (key !== skeletonKey || secA.layout !== layoutA || secB.layout !== layoutB) {
       skeletonKey = key;
       layoutA = secA.layout;
