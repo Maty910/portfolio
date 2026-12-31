@@ -1,0 +1,53 @@
+/*
+ * Global rules that only apply while the modern version is mounted (html[data-hilos]).
+ * They theme things outside our React root: the page background and the global version pill.
+ */
+html[data-hilos] {
+  background: oklch(0.13 0.02 290);
+  color-scheme: dark;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hilos] {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The version pill, restyled as a knot on the thread: bead + mono label. */
+html[data-hilos] a[data-version-switch] {
+  gap: 0.7em;
+  padding: 0 18px 0 14px;
+  font-family: "Martian Mono HILOS", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: none;
+}
+
+html[data-hilos] a[data-version-switch]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: oklch(0.65 0.22 293);
+  box-shadow: 0 0 0 3px oklch(0.541 0.247 293 / 0.28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-hilos] a[data-version-switch]:hover {
+    border-color: oklch(0.78 0.12 290);
+    transform: none;
+  }
+}
+
+html[data-hilos] body {
+  margin: 0;
+}
+
+.hilos *,
+.hilos *::before,
+.hilos *::after {
+  box-sizing: border-box;
+}
