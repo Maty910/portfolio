@@ -29,11 +29,7 @@ export interface ModernStrings {
     filePerCommit: string;
     scrollHint: string;
   };
-  projects: { title: string; teaser: string };
   experience: { title: string };
-  skills: { title: string };
-  contact: { title: string; lead: string };
-  stub: string;
   footer: { made: string; commits: (count: number) => string };
 }
 
@@ -69,14 +65,7 @@ const es: ModernStrings = {
     filePerCommit: "Un archivo por commit",
     scrollHint: "Seguí bajando",
   },
-  projects: {
-    title: "Proyectos",
-    teaser: "Lo que construí con este método.",
-  },
   experience: { title: "Experiencia" },
-  skills: { title: "Formación y habilidades" },
-  contact: { title: "Hablemos", lead: "Escribime y lo seguimos por ahí." },
-  stub: "Esta sección llega en la próxima etapa de la versión 2027.",
   footer: {
     made: "Hecho a mano, con hilos.",
     commits: (count) => `${count} commits, uno por archivo`,
@@ -115,14 +104,7 @@ const en: ModernStrings = {
     filePerCommit: "One file per commit",
     scrollHint: "Keep scrolling",
   },
-  projects: {
-    title: "Projects",
-    teaser: "What I built with this method.",
-  },
   experience: { title: "Experience" },
-  skills: { title: "Education and skills" },
-  contact: { title: "Let's talk", lead: "Write to me and we'll continue from there." },
-  stub: "This section arrives in the next stage of the 2027 version.",
   footer: {
     made: "Handmade, with threads.",
     commits: (count) => `${count} commits, one per file`,
