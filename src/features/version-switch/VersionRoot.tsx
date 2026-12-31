@@ -3,10 +3,7 @@ import type { SiteVersion } from "./version";
 import { useSiteVersion } from "./useSiteVersion";
 import { VersionSwitch, type VersionSwitchLabels } from "./VersionSwitch";
 
-export type VersionLoaders = Record<
-  SiteVersion,
-  () => Promise<{ default: ComponentType }>
->;
+export type VersionLoaders = Record<SiteVersion, () => Promise<{ default: ComponentType }>>;
 
 export interface VersionRootProps {
   loaders: VersionLoaders;
@@ -14,10 +11,7 @@ export interface VersionRootProps {
 }
 
 // Module-level cache keyed by loader so each version is lazily created once.
-const lazyCache = new WeakMap<
-  VersionLoaders[SiteVersion],
-  LazyExoticComponent<ComponentType>
->();
+const lazyCache = new WeakMap<VersionLoaders[SiteVersion], LazyExoticComponent<ComponentType>>();
 
 function getLazy(loader: VersionLoaders[SiteVersion]) {
   let component = lazyCache.get(loader);
