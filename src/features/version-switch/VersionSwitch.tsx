@@ -21,11 +21,7 @@ export interface VersionSwitchProps {
   labels?: Partial<VersionSwitchLabels>;
 }
 
-export function VersionSwitch({
-  version,
-  onSwitch,
-  labels,
-}: VersionSwitchProps) {
+export function VersionSwitch({ version, onSwitch, labels }: VersionSwitchProps) {
   const text = { ...DEFAULT_LABELS, ...labels };
   const target: SiteVersion = version === "2027" ? "2026" : "2027";
   const label = target === "2026" ? text.toClassic : text.toModern;
@@ -47,12 +43,7 @@ export function VersionSwitch({
   };
 
   return (
-    <a
-      className={styles.pill}
-      href={href}
-      onClick={handleClick}
-      data-version-switch={target}
-    >
+    <a className={styles.pill} href={href} onClick={handleClick} data-version-switch={target}>
       {label}
     </a>
   );
