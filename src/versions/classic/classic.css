@@ -1,6 +1,31 @@
-/* 1. Importamos las fuentes de Google: Syne (Impacto Artístico) + Inter (Legibilidad) + JetBrains Mono (Código) */
-@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
+
+/* 1. Fuentes autoalojadas (OFL, subset latin, ver assets/fonts/OFL-*.txt):
+   Syne (Impacto Artístico) + Inter (Legibilidad) + JetBrains Mono (Código).
+   Sin peticiones a Google Fonts: la versión 2027 y el CSP no tocan hosts de terceros. */
+@font-face {
+  font-family: "Syne";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./assets/fonts/syne-latin-wght.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-wght.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("./assets/fonts/jetbrains-mono-latin-wght.woff2") format("woff2");
+}
 
 /* === CONFIGURACIÓN DE TEMA TAILWIND v4 === */
 @theme {
@@ -148,8 +173,14 @@
   }
 }
 
+/* === ALCANCE ===
+   El CSS de esta versión queda en el documento tras un cambio 2026 → 2027 (el chunk lazy no se
+   descarga). Por eso TODAS las reglas globales (html, body, #root, variables, scrollbars...) se
+   limitan a `html[data-site-version="2026"]`, atributo que fija el selector de versión antes del
+   primer render (main.tsx) y en cada cambio (useSiteVersion). */
+
 /* === VARIABLES CSS (Light/Dark Mode) === */
-:root {
+html[data-site-version="2026"] {
   /* CLAVE PARA MOBILE: Le avisa al navegador que use controles oscuros */
   color-scheme: dark;
 
@@ -180,8 +211,8 @@
 
 /* Paleta Light (OFF-WHITE PREMIUM) */
 /* Agregamos .light para asegurar compatibilidad si data-theme falla */
-:root[data-theme="light"],
-:root.light {
+html[data-site-version="2026"][data-theme="light"],
+html[data-site-version="2026"].light {
   /* Fuerza al navegador a renderizar controles en modo claro */
   color-scheme: light;
 
@@ -210,14 +241,14 @@
 
 /* === ESTILOS BASE & SCROLLBARS === */
 @layer base {
-  html {
+  html[data-site-version="2026"] {
     @apply h-full;
     /* FIX MOBILE: Pinta el fondo del html para evitar bordes grises al scrollear */
     background-color: var(--bg-color);
     transition: background-color 0.5s ease;
   }
 
-  body {
+  html[data-site-version="2026"] body {
     @apply w-full h-full min-h-full relative overflow-x-hidden font-sans text-base leading-relaxed antialiased;
     color: var(--text-primary);
     background-color: var(--bg-color);
@@ -233,7 +264,7 @@
 
   /* Transiciones más lentas en desktop para efecto premium */
   @media (min-width: 768px) {
-    body {
+    html[data-site-version="2026"] body {
       transition:
         background-color 0.5s ease,
         color 0.5s ease;
@@ -241,39 +272,39 @@
   }
 
   /* Noise Overlay - Opacidad reducida en light mode via mix-blend */
-  body::after {
+  html[data-site-version="2026"] body::after {
     content: "";
     @apply fixed inset-0 pointer-events-none opacity-[0.03] -z-10 mix-blend-overlay;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='1' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23f)' opacity='0.8'/></svg>");
   }
 
-  h1,
-  h2,
-  h3 {
+  html[data-site-version="2026"] h1,
+  html[data-site-version="2026"] h2,
+  html[data-site-version="2026"] h3 {
     font-family: var(--font-heading); /* 'Syne', sans-serif */
     @apply font-bold tracking-tight; /* Syne pide peso bold para lucirse */
   }
 
   /* Custom Scrollbars unificados */
-  ::-webkit-scrollbar {
+  html[data-site-version="2026"] ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
   @media (max-width: 880px) {
-    ::-webkit-scrollbar {
+    html[data-site-version="2026"] ::-webkit-scrollbar {
       width: 4px;
       height: 4px;
     }
   }
 
-  ::-webkit-scrollbar-track {
+  html[data-site-version="2026"] ::-webkit-scrollbar-track {
     /* Track más sutil en light mode automáticamente por opacidad */
     background: rgba(125, 125, 125, 0.05);
     border-radius: 10px;
   }
 
-  ::-webkit-scrollbar-thumb {
+  html[data-site-version="2026"] ::-webkit-scrollbar-thumb {
     /* Thumb adaptativo */
     background: color-mix(in srgb, var(--primary-color), transparent 60%);
     border-radius: 10px;
@@ -295,18 +326,18 @@
   }
 
   @media (max-width: 880px) {
-    ::-webkit-scrollbar-thumb {
+    html[data-site-version="2026"] ::-webkit-scrollbar-thumb {
       border: 1px solid transparent;
     }
   }
 
-  ::-webkit-scrollbar-thumb:hover {
+  html[data-site-version="2026"] ::-webkit-scrollbar-thumb:hover {
     background: var(--primary-color);
   }
 }
 
 /* === LAYOUT SHIFT === */
-#root {
+html[data-site-version="2026"] #root {
   @apply w-full h-full flex flex-col items-start;
 }
 
@@ -351,23 +382,23 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
   }
 
   /* Smooth touch scrolling */
-  * {
+  html[data-site-version="2026"] * {
     -webkit-overflow-scrolling: touch;
   }
 
   /* Better tap highlight */
-  a,
-  button {
+  html[data-site-version="2026"] a,
+  html[data-site-version="2026"] button {
     -webkit-tap-highlight-color: transparent;
   }
 
   /* Asegurar que el contenido no quede detrás del navbar inferior */
-  section {
+  html[data-site-version="2026"] section {
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
 
   /* Evitar bounce scroll en iOS */
-  body {
+  html[data-site-version="2026"] body {
     overscroll-behavior-y: none;
   }
 }
@@ -521,7 +552,7 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
 }
 
 /* === VARIABLES CSS PARA COLORES DE TECNOLOGÍAS Y REDES === */
-:root {
+html[data-site-version="2026"] {
   /* Tech Stack - Core */
   --color-react: #61dafb;
   --color-typescript: #3178c6;
@@ -571,8 +602,8 @@ body:has([aria-expanded="true"]) .main-content.scroll-container {
 }
 
 /* Opcional: Ajustar en light mode si es necesario */
-:root[data-theme="light"],
-:root.light {
+html[data-site-version="2026"][data-theme="light"],
+html[data-site-version="2026"].light {
   /* Los colores de tech se mantienen igual en ambos temas */
   /* pero puedes ajustarlos aquí si necesitas más contraste */
 }
