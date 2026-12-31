@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { getContent } from "../../../../content";
 import { useLanguage } from "../../../../features/i18n";
+import { REPLAY_INTRO_EVENT } from "../../engine/events";
 import { finaleLayout } from "../../engine/layouts/contact";
 import { useFrame, useThreadSection } from "../../engine/hooks";
 import { progressOf } from "../../engine/scene";
@@ -65,7 +66,11 @@ export function Finale() {
     >
       <div className={styles.inner}>
         <div className={`${styles.back} ${styles.fade}`} style={at(0.18)}>
-          <a className={styles.backLink} href="#top">
+          <a
+            className={styles.backLink}
+            href="#top"
+            onClick={() => window.dispatchEvent(new Event(REPLAY_INTRO_EVENT))}
+          >
             {/* The arrow rides the last line of the label, however it wraps. */}
             {t.back}
             {"\u00A0"}
