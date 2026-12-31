@@ -27,12 +27,8 @@ describe("resolveVersion", () => {
   });
 
   it("precedence: path > query > stored > default", () => {
-    expect(
-      resolveVersion({ pathname: "/v/2027", search: "?v=2026", stored: "2026" }),
-    ).toBe("2027");
-    expect(
-      resolveVersion({ pathname: "/", search: "?v=2026", stored: "2027" }),
-    ).toBe("2026");
+    expect(resolveVersion({ pathname: "/v/2027", search: "?v=2026", stored: "2026" })).toBe("2027");
+    expect(resolveVersion({ pathname: "/", search: "?v=2026", stored: "2027" })).toBe("2026");
     expect(resolveVersion({ pathname: "/", search: "", stored: "2026" })).toBe("2026");
   });
 
