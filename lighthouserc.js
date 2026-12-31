@@ -1,8 +1,11 @@
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: "pnpm preview",
-      url: ["http://localhost:4173/"],
+      // Serves the already built dist/ (SPA fallback included, so /v/2026 resolves).
+      startServerCommand: "pnpm preview --port 4173 --strictPort",
+      startServerReadyPattern: "localhost:4173",
+      startServerReadyTimeout: 30000,
+      url: ["http://localhost:4173/", "http://localhost:4173/v/2026"],
       numberOfRuns: 3,
       settings: {
         preset: "desktop",
