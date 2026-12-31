@@ -12,19 +12,10 @@ export default defineConfig({
         minify: {
           compress: { dropConsole: true, dropDebugger: true },
         },
-        // Manual vendor chunks (replaces object-form manualChunks)
+        // Only React is split manually. MUI/emotion/react-icons are deliberately NOT forced
+        // into named groups: they must stay in the lazy classic chunk, off the 2027 entry path.
         codeSplitting: {
           groups: [
-            {
-              name: "react-icons",
-              test: /node_modules[\\/]react-icons/,
-              priority: 3,
-            },
-            {
-              name: "mui-vendor",
-              test: /node_modules[\\/]@mui[\\/](material|icons-material)/,
-              priority: 2,
-            },
             {
               name: "react-vendor",
               test: /node_modules[\\/](react|react-dom)[\\/]/,
