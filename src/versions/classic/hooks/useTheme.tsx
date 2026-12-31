@@ -38,6 +38,15 @@ export const useTheme = () => {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
+  // Leave <html> clean when classic unmounts (2026 -> 2027): theme markers must not leak.
+  useEffect(() => {
+    const root = window.document.documentElement;
+    return () => {
+      root.removeAttribute("data-theme");
+      root.classList.remove("dark", "light");
+    };
+  }, []);
+
   // Función mejorada que acepta coordenadas para la animación
   const setThemeWithTransition = (newTheme: Theme, x?: number, y?: number) => {
     // Verificar si el usuario prefiere movimiento reducido
