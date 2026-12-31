@@ -1,40 +1,31 @@
-.page {
-  min-height: 100vh;
-  margin: 0;
-  padding: 4rem 1.5rem;
-  display: grid;
-  place-content: center;
-  gap: 1rem;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: CanvasText;
-  background: Canvas;
+.root {
+  --nav-h: 72px;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
-.name {
-  margin: 0;
-  font-size: clamp(2rem, 6vw, 3.5rem);
+.root :focus-visible {
+  outline-color: var(--focus);
 }
 
-.role {
-  margin: 0;
-  font-size: 1.25rem;
+.skip {
+  position: fixed;
+  top: var(--s-3);
+  left: var(--s-3);
+  z-index: 100;
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-violet);
+  color: var(--c-cream);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  text-decoration: none;
+  transform: translateY(-200%);
 }
 
-.tagline {
-  margin: 0;
-  max-width: 40rem;
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.links a {
-  color: inherit;
+.skip:focus-visible {
+  transform: none;
 }
