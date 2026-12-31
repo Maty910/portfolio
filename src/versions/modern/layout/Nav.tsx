@@ -18,7 +18,9 @@ export function Nav() {
   // Mark the section the reader is in (cheap: cached metrics, only the DOM attribute changes).
   useFrame((frame) => {
     const { metrics, scrollY, viewport } = frame;
-    const id = metrics[activeSectionIndex(metrics, scrollY, viewport.h)]?.id ?? "";
+    const section = metrics[activeSectionIndex(metrics, scrollY, viewport.h)]?.id ?? "";
+    // The finale is the tail of the contact section: keep "Contact" current down to the footer.
+    const id = section === "finale" ? "contact" : section;
     if (id === active.current) return;
     active.current = id;
     for (const key of LINKS) {
