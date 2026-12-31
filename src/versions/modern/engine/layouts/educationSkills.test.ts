@@ -85,7 +85,8 @@ describe("loomGeometry", () => {
 describe("educationSkillsLayout", () => {
   it("satisfies the skeleton contract in every form factor over the whole t range", () => {
     for (const vp of [DESKTOP, LAPTOP, PHONE, SHORT]) {
-      for (let t = 0; t <= 1.0001; t += 0.125) checkContract(educationSkillsLayout(Math.min(t, 1), vp));
+      for (let t = 0; t <= 1.0001; t += 0.125)
+        checkContract(educationSkillsLayout(Math.min(t, 1), vp));
     }
   });
 
@@ -130,7 +131,9 @@ describe("educationSkillsLayout", () => {
 
   it("arrives as one bundle at the centre and fans out onto the panel columns", () => {
     const spread = (t: number): number => {
-      const xs = educationSkillsLayout(t, DESKTOP).lanes.slice(0, WARP_COUNT).map((l) => l.knots[16].x);
+      const xs = educationSkillsLayout(t, DESKTOP)
+        .lanes.slice(0, WARP_COUNT)
+        .map((l) => l.knots[16].x);
       return Math.max(...xs) - Math.min(...xs);
     };
     expect(spread(0)).toBeLessThan(60);
