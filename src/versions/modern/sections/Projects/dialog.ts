@@ -50,8 +50,25 @@ interface Saved {
 }
 
 /**
+ * Elements whose fade-back is still playing: the timer that gives them their own transition back,
+ * and that transition. A new `dimPage` (the dialog reopened, or the next project opened before the
+ * fade finished) cancels the timer, so it can never overwrite the new dim with a stale value.
+ */
+const pendingFadeBack = new WeakMap<HTMLElement, { timer: number; transition: string }>();
+
+/** Cancels a pending fade-back of `el`; returns the element's own transition. */
+function cancelFadeBack(el: HTMLElement): string {
+  const pending = pendingFadeBack.get(el);
+  if (!pending) return el.style.transition;
+  window.clearTimeout(pending.timer);
+  pendingFadeBack.delete(el);
+  return pending.transition;
+}
+
+/**
  * Everything on the page that is not an ancestor of `layer`, and not the threads stage, becomes
- * inert and fades out; the thread stays. Returns the function that puts it all back.
+ * inert and fades out; the thread stays. Returns the function that puts it all back; its fade-back
+ * timers are cancelled by the next `dimPage`, or at once with `flushFadeBack`.
  * `keep` are elements (the stage canvas) that must stay visible and untouched.
  */
 export function dimPage(
@@ -72,7 +89,7 @@ export function dimPage(
     saved.push({
       el: child,
       opacity: child.style.opacity,
-      transition: child.style.transition,
+      transition: cancelFadeBack(child),
       pointer: child.style.pointerEvents,
       inert: child.hasAttribute("inert"),
     });
@@ -87,9 +104,24 @@ export function dimPage(
       s.el.style.pointerEvents = s.pointer;
       if (!s.inert) s.el.removeAttribute("inert");
       // Let the fade-back play, then give the element its own transition back.
-      window.setTimeout(() => {
+      cancelFadeBack(s.el);
+      const timer = window.setTimeout(() => {
+        pendingFadeBack.delete(s.el);
         s.el.style.transition = s.transition;
       }, ms + 40);
+      pendingFadeBack.set(s.el, { timer, transition: s.transition });
     }
   };
+}
+
+/** Ends every fade-back under `root` now (e.g. the section unmounts): no timer outlives it. */
+export function flushFadeBack(root: HTMLElement): void {
+  for (const child of Array.from(root.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    const pending = pendingFadeBack.get(child);
+    if (!pending) continue;
+    window.clearTimeout(pending.timer);
+    pendingFadeBack.delete(child);
+    child.style.transition = pending.transition;
+  }
 }
