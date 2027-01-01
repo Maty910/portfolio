@@ -27,8 +27,9 @@ const ProjectCardView: React.FC<ProjectCardViewProps> = ({ project, onOpen }) =>
 
   return (
     <article
-      onClick={() => onOpen(project)}
       className="group relative flex flex-col rounded-xl overflow-hidden cursor-pointer
+                 has-[h3>button:focus-visible]:outline-2 has-[h3>button:focus-visible]:outline-offset-2
+                 has-[h3>button:focus-visible]:outline-primary
                  /* Estilos base Glass adaptables */
                  bg-text-primary/5 border border-text-primary/10
                  transition-all duration-300 ease-out
@@ -75,7 +76,15 @@ const ProjectCardView: React.FC<ProjectCardViewProps> = ({ project, onOpen }) =>
       <div className="flex flex-col flex-grow p-5 gap-3">
         <div className="flex justify-between items-start gap-4">
           <h3 className="text-xl font-bold text-text-primary group-hover:text-primary transition-colors leading-tight line-clamp-1">
-            {project.title}
+            {/* Stretched over the card; the quick links stay above it as separate controls. */}
+            <button
+              type="button"
+              onClick={() => onOpen(project)}
+              aria-haspopup="dialog"
+              className="text-left cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:z-[1]"
+            >
+              {project.title}
+            </button>
           </h3>
 
           {/* Links Rápidos (Iconos) */}
@@ -85,13 +94,12 @@ const ProjectCardView: React.FC<ProjectCardViewProps> = ({ project, onOpen }) =>
                 href={project.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-text-primary/10 
+                className="relative p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-text-primary/10 
                            /* ✅ FIX: Focus keyboard navigation (WCAG 2.4.7) */
                            focus-visible:outline-none focus-visible:ring-2 
                            focus-visible:ring-primary focus-visible:ring-offset-2 
                            focus-visible:ring-offset-bg-base
                            transition-colors z-10"
-                onClick={(e) => e.stopPropagation()}
                 title={t("projects.links.code")}
                 aria-label={`${t("projects.links.code")} - ${project.title}`}
               >
@@ -103,13 +111,12 @@ const ProjectCardView: React.FC<ProjectCardViewProps> = ({ project, onOpen }) =>
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 rounded-lg text-text-secondary hover:text-primary hover:bg-text-primary/10 
+                className="relative p-1.5 rounded-lg text-text-secondary hover:text-primary hover:bg-text-primary/10 
                            /* ✅ FIX: Focus keyboard navigation (WCAG 2.4.7) */
                            focus-visible:outline-none focus-visible:ring-2 
                            focus-visible:ring-primary focus-visible:ring-offset-2 
                            focus-visible:ring-offset-bg-base
                            transition-colors z-10"
-                onClick={(e) => e.stopPropagation()}
                 title={t("projects.links.live")}
                 aria-label={`${t("projects.links.live")} - ${project.title}`}
               >
