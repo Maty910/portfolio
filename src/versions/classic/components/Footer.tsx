@@ -1,6 +1,9 @@
 import { useLanguage } from "../../../features/i18n";
 import { useContent } from "../hooks/useContent";
 
+/** Read once when the chunk loads: render stays pure, and a session never spans many years. */
+const YEAR = new Date().getFullYear();
+
 export function Footer() {
   const { t } = useLanguage();
   const { profile } = useContent();
@@ -17,7 +20,7 @@ export function Footer() {
       `}
     >
       <p className="text-xs text-[var(--text-muted)] font-medium tracking-wide">
-        &copy; {new Date().getFullYear()} {profile.name}. {t("footer.copyRight")}
+        &copy; {YEAR} {profile.name}. {t("footer.copyRight")}
       </p>
     </footer>
   );
