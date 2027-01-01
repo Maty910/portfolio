@@ -236,6 +236,26 @@
   transform: scale(calc(1.2 - 0.2 * var(--w)));
 }
 
+/* An orb (thread cover) is not a picture in a frame: no box, no wipe, no fade of its own. It is
+   square and a size up, and the thread wraps it as a circle. */
+.media:has(> [data-orb]),
+.item[data-tier="archive"] .media:has(> [data-orb]) {
+  aspect-ratio: 1;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  clip-path: none;
+  opacity: 1;
+}
+
+.item[data-tier="featured"][data-kind="cover"] {
+  --media-w: clamp(17rem, 34vw, 35rem);
+}
+
+.item[data-tier="selected"][data-kind="cover"] {
+  --media-w: clamp(15rem, 29vw, 30rem);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .titleLink:hover .line {
     color: var(--fg);
@@ -342,6 +362,13 @@
     width: min(100%, 15rem);
     justify-self: end;
     margin-bottom: var(--s-5);
+  }
+
+  .item[data-tier="featured"][data-kind="cover"] .media,
+  .item[data-tier="selected"][data-kind="cover"] .media {
+    width: min(86%, 19rem);
+    justify-self: center;
+    margin-block: var(--s-3) var(--s-6);
   }
 
   .summary {
