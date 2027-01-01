@@ -56,6 +56,12 @@ interface Saved {
  */
 const pendingFadeBack = new WeakMap<HTMLElement, { timer: number; transition: string }>();
 
+/**
+ * What each root has faded back. Kept apart from `root.children` because an element can leave the
+ * root while dimmed (a section placeholder replaced by its chunk) and must still be flushed.
+ */
+const fadedBack = new WeakMap<HTMLElement, Set<HTMLElement>>();
+
 /** Cancels a pending fade-back of `el`; returns the element's own transition. */
 function cancelFadeBack(el: HTMLElement): string {
   const pending = pendingFadeBack.get(el);
@@ -110,18 +116,13 @@ export function dimPage(
         s.el.style.transition = s.transition;
       }, ms + 40);
       pendingFadeBack.set(s.el, { timer, transition: s.transition });
+      fadedBack.set(root, (fadedBack.get(root) ?? new Set()).add(s.el));
     }
   };
 }
 
-/** Ends every fade-back under `root` now (e.g. the section unmounts): no timer outlives it. */
+/** Ends every fade-back of `root` now (e.g. the section unmounts): no timer outlives it. */
 export function flushFadeBack(root: HTMLElement): void {
-  for (const child of Array.from(root.children)) {
-    if (!(child instanceof HTMLElement)) continue;
-    const pending = pendingFadeBack.get(child);
-    if (!pending) continue;
-    window.clearTimeout(pending.timer);
-    pendingFadeBack.delete(child);
-    child.style.transition = pending.transition;
-  }
+  for (const el of fadedBack.get(root) ?? []) el.style.transition = cancelFadeBack(el);
+  fadedBack.delete(root);
 }
