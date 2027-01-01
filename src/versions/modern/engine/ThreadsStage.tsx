@@ -83,7 +83,16 @@ export function ThreadsStage({ getNameLines }: ThreadsStageProps) {
         store.set({ gl: "off", intro: "done" });
         return;
       }
-      const [{ mountThreads }, { readMaskLines }] = await modules;
+      let loaded: Awaited<typeof modules>;
+      try {
+        loaded = await modules;
+      } catch {
+        // The WebGL chunk did not load (offline blip, stale chunk after a deploy): draw the
+        // threads with Canvas 2D instead of leaving the page without them.
+        if (!cancelled) store.set({ gl: "off", intro: "done" });
+        return;
+      }
+      const [{ mountThreads }, { readMaskLines }] = loaded;
       await fontsReady();
       if (cancelled) return;
       const playIntro = store.get().intro === "pending";
