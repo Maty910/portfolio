@@ -155,6 +155,7 @@ uniform float uLife;
 uniform vec4 uIntro;        // spread, front, weave, glyph
 uniform vec4 uHi0;          // x, hw, strength, hue (claims band)
 uniform vec4 uHi1;          // x, hw, strength, hue (review gate)
+uniform vec2 uHiAxis;       // per band: 0 = vertical (at x), 1 = horizontal (at y)
 
 in vec4 vA;
 in vec4 vB;
@@ -182,8 +183,8 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-vec3 band(vec4 h, float x, vec3 base) {
-  float d = (x - h.x) / max(h.y, 1.0);
+vec3 band(vec4 h, float axis, vec2 p, vec3 base) {
+  float d = (mix(p.x, p.y, axis) - h.x) / max(h.y, 1.0);
   float w = exp(-d * d) * h.z;
   vec3 tint = mix(CREAM, EMBER, h.w);
   return base + tint * w * 1.25;
@@ -223,8 +224,8 @@ void main() {
   col = mix(col, CREAM, clamp(tension * 0.85, 0.0, 0.85) * lit);
   col += CREAM * head * 1.1;
 
-  col = band(uHi0, vC.y, col) * 1.0;
-  col = band(uHi1, vC.y, col);
+  col = band(uHi0, uHiAxis.x, vC.yz, col);
+  col = band(uHi1, uHiAxis.y, vC.yz, col);
 
   // Intro weave: threads that cross the name light up in cream, left to right.
   // Uniform branch: after the intro the mask is never sampled.
