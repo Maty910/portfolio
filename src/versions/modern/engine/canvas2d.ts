@@ -36,6 +36,9 @@ export interface Canvas2dHandle {
 const MIN_INTERVAL = 1000 / 30;
 const STEPS = 44;
 const NODES = STEPS + 1;
+/** Samples per stroke of a `Lane.smooth` lane; also the stride of the point buffers. */
+const SMOOTH_STEPS = STEPS * 2;
+const STRIDE = SMOOTH_STEPS + 1;
 /** Upper bound of `Lane.detail`. */
 const MAX_DETAIL = 3;
 /** Knot glow is quantised to these levels (only for lanes that set `detail`). */
@@ -119,9 +122,10 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   const pa: ThreadPoint = { x: 0, y: 0 };
   const pb: ThreadPoint = { x: 0, y: 0 };
   // Points of one batch, traced once and stroked once per glow level.
-  const pointX = new Float32Array(count * MAX_DETAIL * NODES);
-  const pointY = new Float32Array(count * MAX_DETAIL * NODES);
-  const pointGlow = new Uint8Array(count * MAX_DETAIL * NODES);
+  const pointX = new Float32Array(count * MAX_DETAIL * STRIDE);
+  const pointY = new Float32Array(count * MAX_DETAIL * STRIDE);
+  const pointGlow = new Uint8Array(count * MAX_DETAIL * STRIDE);
+  const pointSteps = new Uint8Array(count * MAX_DETAIL);
   const lanePoint = makeLanePoint();
 
   const resize = (vw: number, vh: number): void => {
@@ -138,22 +142,18 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   };
 
   /**
-   * Writes the polyline of one stroke of thread `i` into the point buffers at `at`. `offset` moves
+   * Writes the polyline of one stroke of thread `i` into slot `k` of the point buffers. `offset` moves
    * the stroke inside the thread's own slot, which is how `Lane.detail` thickens a lane.
    */
-  const trace = (
-    a: Skeleton,
-    b: Skeleton,
-    blend: number,
-    i: number,
-    offset: number,
-    at: number
-  ) => {
+  const trace = (a: Skeleton, b: Skeleton, blend: number, i: number, offset: number, k: number) => {
     const slot = (i + 0.5 + offset) / count;
     const la = laneForSlot(a, slot);
     const lb = laneForSlot(b, slot);
-    for (let s = 0; s <= STEPS; s += 1) {
-      const u = s / STEPS;
+    const steps = la.smooth || lb.smooth ? SMOOTH_STEPS : STEPS;
+    const at = k * STRIDE;
+    pointSteps[k] = steps;
+    for (let s = 0; s <= steps; s += 1) {
+      const u = s / steps;
       const m = blend > 0 ? morphAmount(blend, u, jitter[i]) : 0;
       evalThread(a, slot, u, pa);
       if (blend > 0) {
@@ -161,7 +161,12 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
         pa.x = lerp(pa.x, pb.x, m);
         pa.y = lerp(pa.y, pb.y, m);
       }
-      if (simAwake) pa.y += sim.y[i * NODES + s] * pluckAmount;
+      if (simAwake) {
+        const node = u * STEPS;
+        const j = Math.min(Math.floor(node), STEPS - 1);
+        const row = i * NODES + j;
+        pa.y += lerp(sim.y[row], sim.y[row + 1], node - j) * pluckAmount;
+      }
       pointX[at + s] = pa.x;
       pointY[at + s] = pa.y;
       const ga = la.detail ? evalLane(la, u, lanePoint).glow : 1;
@@ -173,8 +178,8 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   /** Strokes the segments of the traced polylines that sit at glow `level` (-1 = all of them). */
   const ink = (out: ThreadRaster, strokes: number, level: number): void => {
     for (let k = 0; k < strokes; k += 1) {
-      const at = k * NODES;
-      for (let s = 1; s <= STEPS; s += 1) {
+      const at = k * STRIDE;
+      for (let s = 1; s <= pointSteps[k]; s += 1) {
         const p = at + s;
         if (level >= 0 && pointGlow[p] !== level) continue;
         let x = pointX[p - 1];
@@ -239,12 +244,14 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
       let strokes = 0;
       for (const i of list) {
         for (let d = 0; d < detail; d += 1) {
-          trace(skA, skB, scene.blend, i, (d + 0.5) / detail - 0.5, strokes * NODES);
+          trace(skA, skB, scene.blend, i, (d + 0.5) / detail - 0.5, strokes);
           strokes += 1;
         }
       }
       let used = 0;
-      for (let p = 0; p < strokes * NODES; p += 1) used |= 1 << pointGlow[p];
+      for (let k = 0; k < strokes; k += 1) {
+        for (let s = 0; s <= pointSteps[k]; s += 1) used |= 1 << pointGlow[k * STRIDE + s];
+      }
       GLOW_LEVELS.forEach((glow, level) => {
         if ((used & (1 << level)) === 0) return;
         const gain = (level === PLAIN_GLOW ? 1 : glow) * intensity * opacity;
