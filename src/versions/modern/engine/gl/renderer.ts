@@ -115,6 +115,7 @@ const UNIFORMS = [
   "uIntro",
   "uHi0",
   "uHi1",
+  "uHiAxis",
 ] as const;
 type UniformName = (typeof UNIFORMS)[number];
 
@@ -443,6 +444,7 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     const h1 = blendHighlight(skA.highlights[1], skB.highlights[1], blendEased);
     gl.uniform4f(loc.uHi0, h0.x, h0.hw, h0.strength, h0.hue);
     gl.uniform4f(loc.uHi1, h1.x, h1.hw, h1.strength, h1.hue);
+    gl.uniform2f(loc.uHiAxis, h0.axis === "y" ? 1 : 0, h1.axis === "y" ? 1 : 0);
 
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (tier.segments + 1) * 2, tier.threads);
     // Ambient motion (wander, pulses) is always alive unless reduced motion is on.
