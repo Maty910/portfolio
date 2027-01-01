@@ -36,8 +36,16 @@ export function Nav() {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === "Escape") setOpen(false);
     };
+    // A tap anywhere that is not a control (the bar, the sheet's empty area) closes the menu.
+    const onClick = (event: MouseEvent): void => {
+      if (!(event.target as Element).closest("a, button")) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", onClick);
+    };
   }, [open]);
 
   const labels: Record<LinkId, string> = {
