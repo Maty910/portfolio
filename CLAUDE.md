@@ -58,8 +58,9 @@ Pending:
    Projects now p50 16.7 / p90 16.7 ms (was p90 33) in headless Chromium at 1440×900.
 2. ~~Nav legibility~~ (done 2027-01-01): the scrim is ~95 % opaque over the whole nav height and
    fades out below it.
-3. `sections/Projects/dialog.ts` `dimPage` timers are never cleared on unmount.
-4. Duplicate nav `aria-label` in `layout/Nav.tsx` (desktop + mobile).
-5. 7 remaining lint warnings in classic (need behavior changes).
+3. ~~`dimPage` timers~~ (done): a new dim cancels pending fade-backs; `flushFadeBack` on unmount.
+4. ~~Duplicate nav `aria-label`~~ (done): the mobile sheet is "Índice de secciones" / "Section index".
+5. ~~Lint warnings~~ (done): `pnpm check` reports 0 warnings. The only suppression left is the
+   engine core in `EngineProvider.tsx`, an external system whose life the effect must own.
 6. Real-GPU WebGL frame times and real-device touch have never been measured.
 7. Re-run an independent review of the branch before merging.
