@@ -50,6 +50,11 @@ export interface Lane {
    * its knot `glow` honoured there, which the fallback otherwise ignores.
    */
   readonly detail?: number;
+  /**
+   * Optional, Canvas 2D fallback only: sample this lane twice as finely, for tight curves that would
+   * otherwise read as polygons. The GL path already samples finely enough.
+   */
+  readonly smooth?: boolean;
 }
 
 /** Brand palette positions for `Lane.tone`. Values in between blend smoothly. */
