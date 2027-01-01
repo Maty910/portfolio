@@ -67,6 +67,8 @@ export interface ProjectItemGeometry {
   /** Half sizes of the thing the thread wraps. */
   readonly rx: number;
   readonly ry: number;
+  /** A thread orb instead of a thumbnail: wrapped as a true circle, hugging it. */
+  readonly orb?: boolean;
 }
 
 export interface ProjectsGeometry {
@@ -241,7 +243,7 @@ function wrapPoint(
   const { item } = plan;
   const c = Math.cos(theta);
   const sn = Math.sin(theta);
-  const sharp = 0.9;
+  const sharp = item.orb ? 1 : 0.9;
   const ex = Math.sign(c) * Math.abs(c) ** sharp;
   const ey = Math.sign(sn) * Math.abs(sn) ** sharp;
   const A = (item.rx + pad) * radial;
@@ -254,7 +256,9 @@ function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
   const w = clamp(c.wound[plan.index] ?? 0);
   const pad = c.compact ? 8 : 18;
   const taut = TAUT_HW * (c.compact ? 0.42 : 1) * c.style.hw;
-  const loose = (1 + (1 - w) * 0.55) * (1 + c.style.radial * (c.compact ? 0.4 : 1));
+  // The outer turns sit closer around an orb: they read as its orbits, not as a second frame.
+  const spread = c.style.radial * (c.compact ? 0.4 : 1) * (plan.item.orb ? 0.5 : 1);
+  const loose = (1 + (1 - w) * 0.55) * (1 + spread);
   const entry = railKnot(c, plan.entryY);
   const exit = railKnot(c, plan.exitY);
   const startTheta = Math.PI * 1.25;
