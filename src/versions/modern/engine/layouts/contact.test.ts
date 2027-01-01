@@ -50,6 +50,18 @@ const xs = (sk: Skeleton): number[] => sk.lanes[0].knots.map((k) => k.x);
 const hasBackwardStep = (values: readonly number[]): boolean =>
   values.some((x, i) => i > 0 && x < values[i - 1] - 0.5);
 
+/** Every lane of `parts` is centred inside the single cable of `cable`, knot by knot. */
+function expectStrands(cable: Skeleton, parts: Skeleton): void {
+  const whole = cable.lanes[0];
+  expect(parts.lanes.reduce((sum, l) => sum + l.slotEnd - l.slotStart, 0)).toBeCloseTo(1, 10);
+  for (const lane of parts.lanes) {
+    lane.knots.forEach((k, n) => {
+      const c = whole.knots[n];
+      expect(Math.hypot(k.x - c.x, k.y - c.y)).toBeLessThanOrEqual(c.hw + 1e-6);
+    });
+  }
+}
+
 describe("contact layout contract", () => {
   it("is a valid skeleton for the whole scrub, with and without a measured anchor, any tension", () => {
     for (const anchor of [null, { x: 200, y: 300, size: 60 }, inputs().anchor]) {
@@ -179,39 +191,38 @@ describe("contact: tension (copy tightens the knot)", () => {
 });
 
 describe("finale: the knot lets go and the field returns to the hero", () => {
-  it("continues exactly where the contact scrub ended", () => {
+  it("continues from the contact cable: every arm starts as a strand of it", () => {
     const { contact, finale } = make();
-    const a = contact(1, DESKTOP).lanes[0].knots;
-    const b = finale(0, DESKTOP).lanes[0].knots;
-    for (let i = 0; i < POINTS; i += 1) {
-      expect(b[i].x).toBeCloseTo(a[i].x, 5);
-      expect(b[i].y).toBeCloseTo(a[i].y, 5);
-      expect(b[i].hw).toBeCloseTo(a[i].hw, 5);
+    for (const vp of [DESKTOP, PHONE]) {
+      expectStrands(contact(1, vp), finale(0, vp));
     }
   });
 
   it("closes the loop: the last frame is the hero's first frame", () => {
     const { finale } = make();
     for (const vp of [DESKTOP, PHONE]) {
-      const end = finale(1, vp).lanes[0].knots;
-      const hero = heroLayout(0, vp).lanes[0].knots;
-      for (let i = 0; i < POINTS; i += 1) {
-        expect(end[i].x).toBeCloseTo(hero[i].x, 5);
-        expect(end[i].y).toBeCloseTo(hero[i].y, 5);
-        expect(end[i].hw).toBeCloseTo(hero[i].hw, 5);
-      }
+      const end = finale(1, vp).lanes;
+      const hero = heroLayout(0, vp).lanes;
+      expect(end).toHaveLength(hero.length);
+      hero.forEach((arm, n) => {
+        for (let i = 0; i < POINTS; i += 1) {
+          expect(end[n].knots[i].x).toBeCloseTo(arm.knots[i].x, 5);
+          expect(end[n].knots[i].y).toBeCloseTo(arm.knots[i].y, 5);
+          expect(end[n].knots[i].hw).toBeCloseTo(arm.knots[i].hw, 5);
+        }
+        expect(end[n].tone).toBeCloseTo(arm.tone ?? -1, 5);
+      });
       expect(finale(1, vp).fx.pluck).toBe(1);
     }
   });
 
-  it("widens the ribbon monotonically as it loosens", () => {
+  it("opens the single cable out into a far wider figure", () => {
     const { finale } = make();
-    let prev = -Infinity;
-    for (let t = 0; t <= 1.0001; t += 0.1) {
-      const hw = finale(Math.min(t, 1), DESKTOP).lanes[0].knots[15].hw;
-      expect(hw).toBeGreaterThanOrEqual(prev - 1e-9);
-      prev = hw;
-    }
+    const spread = (t: number): number => {
+      const ys = finale(t, DESKTOP).lanes.map((lane) => lane.knots[15].y);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    expect(spread(1)).toBeGreaterThan(spread(0) + DESKTOP.h * 0.25);
   });
 });
 
@@ -278,11 +289,9 @@ describe("stacked email (phones: the domain sits on a second line)", () => {
     expect(knots[0].y).toBeGreaterThan(anchor.y + anchor.size * 0.5);
   });
 
-  it("the finale still continues exactly from the stacked knot", () => {
+  it("the finale still continues from the stacked knot", () => {
     const { contact, finale } = make({ anchor: { x: 250, y: 330, size: 49, stacked: true } });
-    const a = contact(1, PHONE).lanes[0].knots;
-    const b = finale(0, PHONE).lanes[0].knots;
-    for (let i = 0; i < POINTS; i += 1) expect(b[i].y).toBeCloseTo(a[i].y, 5);
+    expectStrands(contact(1, PHONE), finale(0, PHONE));
   });
 });
 
