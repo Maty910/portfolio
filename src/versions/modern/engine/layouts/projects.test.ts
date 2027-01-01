@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { MAX_LANES, POINTS, type Skeleton, type Viewport } from "../threads/skeleton";
+import {
+  evalLane,
+  makeLanePoint,
+  MAX_LANES,
+  POINTS,
+  type Skeleton,
+  type Viewport,
+} from "../threads/skeleton";
 import {
   createProjectsLayout,
   createProjectsStore,
@@ -15,6 +22,7 @@ import {
   type ProjectItemGeometry,
   type ProjectsGeometry,
   type ProjectsStore,
+  SOLO_LOOP_KNOTS,
 } from "./projects";
 
 const DESKTOP: Viewport = { w: 1440, h: 900 };
@@ -178,6 +186,39 @@ describe("winding", () => {
     };
     expect(reach(true)).toBeLessThan(reach(false));
     expect(reach(true)).toBeGreaterThan(geometryFor(vp).items[1].rx);
+  });
+
+  it("wraps an orb roundly: small angular steps at an even radius", () => {
+    const base = storeWith(vp, 1);
+    const g = base.geometry!;
+    const orb = { ...g.items[1], ry: g.items[1].rx, orb: true };
+    base.geometry = { ...g, items: [orb] };
+    const s = orb.cy - vp.h * FOCUS_LINE;
+    const lane = createProjectsLayout(base)(s / (g.height - vp.h), vp).lanes[0];
+    expect(lane.smooth).toBe(true);
+
+    // The knots travelling around the orb: entry + approach before them, pre-exit + exit after.
+    const first = lane.knots.findIndex(
+      (k) => Math.hypot(k.x - orb.cx, k.y - (orb.cy - s)) < 1.9 * orb.rx
+    );
+    const circle = lane.knots.slice(first, first + SOLO_LOOP_KNOTS - 4);
+    const angles = circle.map((k) => Math.atan2(k.y - (orb.cy - s), k.x - orb.cx));
+    for (let i = 1; i < angles.length; i += 1) {
+      const step = Math.atan2(
+        Math.sin(angles[i] - angles[i - 1]),
+        Math.cos(angles[i] - angles[i - 1])
+      );
+      expect(Math.abs(step)).toBeLessThan((30 * Math.PI) / 180);
+    }
+
+    // The curve itself, between knots, stays near the circle (no flat sides).
+    const radius = circle.map((k) => Math.hypot(k.x - orb.cx, k.y - (orb.cy - s)));
+    const out = makeLanePoint();
+    for (let i = 1; i < circle.length - 2; i += 1) {
+      evalLane(lane, (first + i + 0.5) / (POINTS - 1), out);
+      const mid = Math.hypot(out.x - orb.cx, out.y - (orb.cy - s));
+      expect(Math.abs(mid - (radius[i] + radius[i + 1]) / 2)).toBeLessThan(radius[i] * 0.01);
+    }
   });
 
   it("an unwound item stays on the rail", () => {
