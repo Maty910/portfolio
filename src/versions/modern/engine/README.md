@@ -100,8 +100,8 @@ buildLane(a, b, at, { tone: TONES.ember, opacity: 0.6 });
   discards every vertex (no fill cost) and Canvas 2D skips the threads, so `glow: 0` tricks and stray
   band light are no longer needed.
 - Transport: `tone` / `opacity` ride in the previously unused `uMeta.z / .w` of the lane's meta row
-  (`gl/pack.ts`, tone `-1` = default). Canvas 2D batches strokes by (tone, opacity); the default field
-  is still four strokes.
+  (`gl/pack.ts`, tone `-1` = default). Canvas 2D groups threads by (tone, opacity); the default field
+  is still two groups.
 
 ### Live layout inputs: `revision()` (optional)
 
@@ -208,7 +208,10 @@ Both live in `engine/events.ts`; dispatch with `window.dispatchEvent(new Event(N
   ring, the string simulation.
 - Adaptive tier (`quality.ts`): median frame time over 45-frame windows; 2 slow windows → lower thread
   count/segments/DPR; never upgrades again after a downgrade. Idle (nothing moving 2.5 s) → 30 fps.
-- Canvas 2D fallback: redraws only when the scene changed, at most 30 fps, no filters, batched strokes.
+- Canvas 2D fallback: redraws only when the scene changed, at most 30 fps, no filters. Threads are
+  written into a pixel buffer by `threadRaster.ts` and put with one `putImageData`: without a GPU,
+  `ctx.stroke()` costs ~20 ms for the vertical threads of the Projects spool (~3 ms horizontal); the
+  buffer costs the same in any direction and matches the additive strokes pixel for pixel on average.
   Pluck works here too (same string field, one string per drawn thread, plucked strings re-stroked in
   cream); a resting mouse costs nothing, only a moving pointer or a finger wakes the simulation.
 - Intro: starts right after the first paint (the WebGL chunk is fetched in parallel), waits at most
