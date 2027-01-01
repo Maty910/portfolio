@@ -113,7 +113,12 @@ const AnimatedName = ({ name }: { name: string }) => {
 
   return (
     <span className="inline-flex items-center min-h-[1.5em]">
-      <span className="bg-gradient-to-r from-text-primary via-primary to-text-primary bg-clip-text text-transparent font-semibold text-2xl uppercase tracking-tight select-none">
+      {/* The heading keeps a stable name while the typewriter erases and retypes. */}
+      <span className="sr-only">{name}</span>
+      <span
+        aria-hidden="true"
+        className="bg-gradient-to-r from-text-primary via-primary to-text-primary bg-clip-text text-transparent font-semibold text-2xl uppercase tracking-tight select-none"
+      >
         {text}
       </span>
       {/* Cursor solo para el nombre */}
@@ -147,9 +152,9 @@ export function Page({ children, activeSection = "home" }: PageProps) {
       return (
         <div className={wrapperClass}>
           <div className={cardBaseClass}>
-            <h3 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
+            <h2 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
               <Github size={14} /> {t("page.githubStats")}
-            </h3>
+            </h2>
 
             <div className="grid grid-cols-2 gap-2 w-full">
               <div className="flex flex-col bg-text-primary/5 p-2 rounded-lg border border-text-primary/10">
@@ -167,7 +172,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                   <span>{t("page.publicRepos")}</span>
                 </div>
                 <span className="text-text-primary font-bold text-sm">15+</span>
-                <span className="text-[9px] text-green-500">{t("page.active")}</span>
+                <span className="text-[9px] text-success-text">{t("page.active")}</span>
               </div>
             </div>
 
@@ -187,9 +192,9 @@ export function Page({ children, activeSection = "home" }: PageProps) {
       return (
         <div className={wrapperClass}>
           <div className={cardBaseClass}>
-            <h3 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
+            <h2 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
               <Layers size={14} /> {t("page.mainStack")}
-            </h3>
+            </h2>
 
             <div className="grid grid-cols-4 gap-2 w-full place-items-center">
               <div
@@ -200,7 +205,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="React"
               >
-                <SiReact size={16} className="tech-react" />
+                <SiReact size={16} aria-label="React" className="tech-react" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -210,7 +215,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="Tailwind"
               >
-                <SiTailwindcss size={16} className="tech-tailwind" />
+                <SiTailwindcss size={16} aria-label="Tailwind CSS" className="tech-tailwind" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -220,7 +225,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="TypeScript"
               >
-                <SiTypescript size={16} className="tech-typescript" />
+                <SiTypescript size={16} aria-label="TypeScript" className="tech-typescript" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -230,7 +235,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="Node.js"
               >
-                <SiNodedotjs size={16} className="tech-nodejs" />
+                <SiNodedotjs size={16} aria-label="Node.js" className="tech-nodejs" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -240,7 +245,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="PostgreSQL"
               >
-                <SiPostgresql size={16} className="tech-postgresql" />
+                <SiPostgresql size={16} aria-label="PostgreSQL" className="tech-postgresql" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -250,7 +255,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="MongoDB"
               >
-                <SiMongodb size={16} className="tech-mongodb" />
+                <SiMongodb size={16} aria-label="MongoDB" className="tech-mongodb" />
               </div>
               <div
                 className="p-1.5 rounded-lg"
@@ -260,7 +265,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                 }}
                 title="Docker"
               >
-                <SiDocker size={16} className="tech-docker" />
+                <SiDocker size={16} aria-label="Docker" className="tech-docker" />
               </div>
             </div>
 
@@ -276,9 +281,9 @@ export function Page({ children, activeSection = "home" }: PageProps) {
       return (
         <div className={wrapperClass}>
           <div className={cardBaseClass}>
-            <h3 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
+            <h2 className="text-primary font-bold mb-3 flex items-center gap-2 text-xs uppercase tracking-wider">
               <Database size={14} /> {t("page.statusLocation")}
-            </h3>
+            </h2>
 
             <div className="flex flex-col gap-2.5 w-full">
               <div className="flex items-center gap-2 bg-green-500/10 p-1.5 px-2 rounded-lg border border-green-500/20">
@@ -286,7 +291,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                 </span>
-                <span className="text-[9px] font-bold text-green-500 uppercase tracking-wide">
+                <span className="text-[9px] font-bold text-success-text uppercase tracking-wide">
                   {t("page.available")}
                 </span>
               </div>
@@ -311,7 +316,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
                   </span>
                 </div>
                 {copied ? (
-                  <Check size={12} className="text-green-500 shrink-0" />
+                  <Check size={12} className="text-success-text shrink-0" />
                 ) : (
                   <Copy
                     size={12}
@@ -348,7 +353,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
           </div>
           <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-bg-base px-2 py-0.5 rounded-full border border-green-500/30 shadow-lg shadow-green-500/10 transition-transform hover:scale-105 cursor-help whitespace-nowrap z-10">
             <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse shadow-[0_0_5px_#22c55e]"></span>
-            <span className="text-[9px] font-bold text-green-500 tracking-tight">
+            <span className="text-[9px] font-bold text-success-text tracking-tight">
               {t("page.openToWork")}
             </span>
           </div>
@@ -410,19 +415,21 @@ export function Page({ children, activeSection = "home" }: PageProps) {
         <div className="lg:hidden flex justify-center gap-3 w-full">
           <a
             href={githubUrl}
+            aria-label={t("contact.githubTitle")}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2.5 bg-text-primary/5 rounded-lg text-text-secondary hover:text-text-primary border border-text-primary/10 flex items-center justify-center transition-all"
           >
-            <Github size={18} />
+            <Github size={18} aria-hidden="true" />
           </a>
           <a
             href={linkedinUrl}
+            aria-label={t("contact.linkedinTitle")}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2.5 bg-[#0077b5]/10 rounded-lg text-text-secondary hover:text-[#0077b5] border border-[#0077b5]/20 flex items-center justify-center transition-all"
           >
-            <LinkedInIcon style={{ fontSize: 18 }} />
+            <LinkedInIcon aria-hidden="true" style={{ fontSize: 18 }} />
           </a>
         </div>
       </div>
@@ -441,7 +448,7 @@ export function Page({ children, activeSection = "home" }: PageProps) {
               <AnimatedName name={profile.name} />
               <FiCode className="text-primary animate-pulse shrink-0" size={18} />
             </h1>
-            <div className="text-text-secondary text-[10px] font-mono tracking-wider h-3.5 opacity-80 flex items-center justify-center gap-1">
+            <div className="text-text-secondary text-[10px] font-mono tracking-wider h-3.5 opacity-90 flex items-center justify-center gap-1">
               {typingText}
               <Cursor />
             </div>
@@ -492,12 +499,12 @@ export function Page({ children, activeSection = "home" }: PageProps) {
           animation: cursor-breath 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
 
-        body:has([aria-expanded="true"]) header.fixed,
-        body:has([aria-expanded="true"]) .fixed[class*="top-28"] {
+        body:has(aside[aria-expanded="true"]) header.fixed,
+        body:has(aside[aria-expanded="true"]) .fixed[class*="top-28"] {
           left: 18rem; 
         }
         @media (min-width: 881px) {
-          body:has([aria-expanded="true"]) .content-wrapper {
+          body:has(aside[aria-expanded="true"]) .content-wrapper {
             margin-left: var(--sidebar-expanded);
             width: calc(100% - var(--sidebar-expanded));
           }

@@ -73,8 +73,15 @@ describe("Projects", () => {
       b.textContent?.includes("Show archived projects")
     );
     if (!toggle) throw new Error("Archive toggle not found");
+    const controlled = () =>
+      document.getElementById(toggle.getAttribute("aria-controls") ?? "missing");
+    expect(controlled()).not.toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
     click(toggle);
 
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(controlled()?.textContent).toContain("Task Management App");
     expect(findArticle("Task Management App")).toBeTruthy();
     expect(container.textContent).toContain("Hide archived projects");
   });
@@ -84,6 +91,8 @@ describe("Projects", () => {
 
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
+    const titleId = dialog?.getAttribute("aria-labelledby") ?? "missing";
+    expect(document.getElementById(titleId)?.textContent).toContain("KipuBankV3");
     expect(dialog?.querySelector("img")).toBeNull();
     expect(dialog?.querySelector('[data-testid="project-placeholder"]')).not.toBeNull();
     // KipuBankV3 carries an extra (Etherscan) link next to the repo link.

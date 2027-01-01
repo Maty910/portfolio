@@ -206,6 +206,7 @@ export function Skills({ setActiveSection }: SkillsProps) {
                         <div className="absolute inset-0 opacity-0 group-hover/skill:opacity-5 transition-opacity duration-300 bg-[var(--skill-color)]" />
 
                         <SkillIcon
+                          aria-hidden="true"
                           className="w-4 h-4 transition-transform duration-300 group-hover/skill:scale-110"
                           style={{ color }}
                         />
