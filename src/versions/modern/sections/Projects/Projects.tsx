@@ -19,7 +19,6 @@ import {
   useReducedMotion,
   useThreadSection,
 } from "../../engine/hooks";
-import { flushFadeBack } from "./dialog";
 import { measureProjects } from "./measure";
 import { ProjectDetail } from "./ProjectDetail";
 import { ProjectFeature, ProjectRow } from "./ProjectItem";
@@ -72,14 +71,6 @@ export function Projects() {
       engineRef(node);
     },
     [engineRef]
-  );
-
-  // A closing dialog leaves fade-back timers on the page's children: end them with the section.
-  useEffect(
-    () => () => {
-      if (root) flushFadeBack(root);
-    },
-    [root]
   );
 
   const top = useRef(0);
