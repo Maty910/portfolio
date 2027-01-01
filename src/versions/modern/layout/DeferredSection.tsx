@@ -6,6 +6,7 @@ import {
   type ComponentType,
   type LazyExoticComponent,
 } from "react";
+import { ChunkBoundary } from "../../../features/version-switch";
 import { type LazyGate, type LazyId } from "./lazyGate";
 import styles from "./DeferredSection.module.css";
 
@@ -62,9 +63,12 @@ export function DeferredSection({ id, gate, Section }: Props) {
   );
   if (!armed) return placeholder;
   return (
-    <Suspense fallback={placeholder}>
-      <Section />
-      <Settled id={id} gate={gate} />
-    </Suspense>
+    // A chunk that failed to load keeps the placeholder: anchors and page length stay intact.
+    <ChunkBoundary fallback={placeholder}>
+      <Suspense fallback={placeholder}>
+        <Section />
+        <Settled id={id} gate={gate} />
+      </Suspense>
+    </ChunkBoundary>
   );
 }
