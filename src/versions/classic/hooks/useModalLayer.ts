@@ -7,6 +7,11 @@ type Layer = { element: HTMLElement; close: () => void };
 // layer never closes the one underneath too.
 const layers: Layer[] = [];
 
+/** Whether any modal layer (dialog or mobile menu) is currently open. */
+export function isModalLayerOpen(): boolean {
+  return layers.length > 0;
+}
+
 function handleKeyDown(event: KeyboardEvent): void {
   const top = layers.at(-1);
   if (!top) return;
