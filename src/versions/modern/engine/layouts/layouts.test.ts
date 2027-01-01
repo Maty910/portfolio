@@ -12,6 +12,7 @@ import {
   educationSkillsLayout,
   experienceLayout,
   finaleLayout,
+  HERO_ARMS,
   heroLayout,
   howAnchors,
   howFront,
@@ -69,13 +70,9 @@ describe("layout contract (every section layout, both form factors, whole t rang
 });
 
 describe("hero", () => {
-  it("is one lane that owns every thread and covers the viewport", () => {
+  it("splits every thread between the arms of one vortex, all pluckable", () => {
     const sk = heroLayout(0, DESKTOP);
-    expect(sk.lanes).toHaveLength(1);
-    const top = evalThread(sk, 0.001, 0.5);
-    const bottom = evalThread(sk, 0.999, 0.5);
-    expect(top.y).toBeLessThan(0);
-    expect(bottom.y).toBeGreaterThan(DESKTOP.h);
+    expect(sk.lanes).toHaveLength(HERO_ARMS);
     expect(sk.fx.pluck).toBe(1);
   });
 });
