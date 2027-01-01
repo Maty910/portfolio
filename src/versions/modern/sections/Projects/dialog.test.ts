@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
-import { wrapIndex } from "./dialog";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { dimPage, flushFadeBack, wrapIndex } from "./dialog";
 
 describe("wrapIndex", () => {
   it("moves forward and wraps at the end", () => {
@@ -19,5 +19,56 @@ describe("wrapIndex", () => {
 
   it("reports an empty trap", () => {
     expect(wrapIndex(0, -1, false)).toBe(-1);
+  });
+});
+
+describe("dimPage", () => {
+  const setup = () => {
+    const root = document.createElement("div");
+    const page = document.createElement("main");
+    page.style.transition = "transform 1s";
+    const stage = document.createElement("canvas");
+    const layer = document.createElement("div");
+    root.append(page, stage, layer);
+    return { root, page, stage, layer };
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("dims the page, keeps the stage and the layer, and puts everything back", () => {
+    const { root, page, stage, layer } = setup();
+    const restore = dimPage(root, layer, [stage], 200);
+    expect(page.style.opacity).toBe("0");
+    expect(page.hasAttribute("inert")).toBe(true);
+    expect(stage.style.opacity).toBe("");
+    expect(layer.hasAttribute("inert")).toBe(false);
+    restore();
+    expect(page.style.opacity).toBe("");
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(page.style.transition).toContain("opacity");
+    vi.advanceTimersByTime(240);
+    expect(page.style.transition).toBe("transform 1s");
+  });
+
+  it("cancels a pending fade-back when the page is dimmed again", () => {
+    const { root, page, stage, layer } = setup();
+    dimPage(root, layer, [stage], 200)();
+    const restore = dimPage(root, layer, [stage], 200);
+    vi.advanceTimersByTime(1000);
+    expect(page.style.transition).toContain("opacity");
+    expect(page.style.opacity).toBe("0");
+    restore();
+    vi.advanceTimersByTime(240);
+    expect(page.style.transition).toBe("transform 1s");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("flushes pending fade-backs at once", () => {
+    const { root, page, stage, layer } = setup();
+    dimPage(root, layer, [stage], 200)();
+    flushFadeBack(root);
+    expect(page.style.transition).toBe("transform 1s");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
