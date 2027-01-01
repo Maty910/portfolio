@@ -1,6 +1,9 @@
 export { heroLayout } from "./hero";
 export {
   howIWorkLayout,
+  howListLayout,
+  howIsList,
+  howStageOpacity,
   howAnchors,
   howGeometry,
   howU,
