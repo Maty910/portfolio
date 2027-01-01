@@ -82,7 +82,12 @@ HTML is always the real content (SEO, a11y); the threads are decorative (`aria-h
 - **Projects** (done; lazy): the thread becomes a **spool**: each project is a
   knot on one vertical thread; the thread tightens through a giant HTML `<h3>` (display face, width
   60→150 on centring), loops ~540 ms (`cubic-bezier(.2,.8,.2,1)`) around a clip-path-masked thumbnail
-  and leaves it fixed. Real `<ol>`, native links. Alt: "tapestry of states", columns of threads that
+  and leaves it fixed. Projects without a screenshot (terminal, agent, contract work) get no box at all:
+  a borderless **thread orb** that says what it is (Hemogram a read-only lens with three sources in
+  orbit, Pantheon an orchestrator with five agents and a reviewer, odin-voice a ring of speech,
+  KipuBankV3 a diamond in a combination dial), wrapped by the thread as a circle. The wind pulls its
+  layers together and lights it; motion is transform-only, runs only on screen, and is still with
+  reduced motion (`sections/Projects/cover.ts`). Real `<ol>`, native links. Alt: "tapestry of states", columns of threads that
   tighten on hover/focus (width 1→2.5 px, spring k≈180 c≈22) and reveal stack + role + metric.
 - **Experience** (done; lazy, `"track"` progress, one tone per job, absent strands hidden with `Lane.opacity`): the timeline **is a braid**: each job
   is a thread of its own tone that enters braided and separates; dates are labels on the thread; scrub
