@@ -836,3 +836,38 @@ body:has(#main-content) [data-version-switch] {
     padding-bottom: 56px;
   }
 }
+
+/*
+ * The pill gets out of the way while the mobile menu or a dialog is open (data-layer-open is set
+ * by useModalLayer). `visibility` also drops it from the accessibility tree; it flips only once
+ * the fade out is over, and immediately on the way back.
+ */
+html[data-site-version="2026"] [data-version-switch] {
+  transition:
+    transform 160ms ease-out,
+    background-color 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+/* Same compact look, 44px hit area. */
+html[data-site-version="2026"] [data-version-switch]::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+html[data-site-version="2026"][data-layer-open] [data-version-switch] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease-out,
+    visibility 0s linear 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-site-version="2026"] [data-version-switch],
+  html[data-site-version="2026"][data-layer-open] [data-version-switch] {
+    transition: none;
+  }
+}
