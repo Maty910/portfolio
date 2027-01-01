@@ -63,4 +63,6 @@ Pending:
 5. ~~Lint warnings~~ (done): `pnpm check` reports 0 warnings. The only suppression left is the
    engine core in `EngineProvider.tsx`, an external system whose life the effect must own.
 6. Real-GPU WebGL frame times and real-device touch have never been measured.
-7. Re-run an independent review of the branch before merging.
+7. ~~Independent review~~ (done 2027-01-01): fixed lazy-chunk failures (`ChunkBoundary`), malformed
+   hashes (`lazyGate`), WebGL chunk failure (Canvas 2D fallback) and dialog fade-back timers on unmount.
+8. A lazy section that mounts while a project dialog is open (e.g. the footer) is not dimmed/inert.
