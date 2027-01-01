@@ -45,6 +45,11 @@ export interface Lane {
    * pulses, head, bands, weave); 0 truly hides it (nothing is drawn, no fill cost).
    */
   readonly opacity?: number;
+  /**
+   * Optional, Canvas 2D fallback only: strokes per thread (default 1). A lane that sets it also has
+   * its knot `glow` honoured there, which the fallback otherwise ignores.
+   */
+  readonly detail?: number;
 }
 
 /** Brand palette positions for `Lane.tone`. Values in between blend smoothly. */
@@ -114,6 +119,7 @@ export type KnotAt = (u: number) => Partial<Omit<Knot, "x" | "y">> & { x: number
 export interface LaneLook {
   readonly tone?: number;
   readonly opacity?: number;
+  readonly detail?: number;
 }
 
 /** Samples a knot function at POINTS uniform steps of u in [0, 1]. */
@@ -125,7 +131,14 @@ export function buildLane(slotStart: number, slotEnd: number, at: KnotAt, look?:
   }
   return look === undefined
     ? { slotStart, slotEnd, knots }
-    : { slotStart, slotEnd, knots, tone: look.tone, opacity: look.opacity };
+    : {
+        slotStart,
+        slotEnd,
+        knots,
+        tone: look.tone,
+        opacity: look.opacity,
+        detail: look.detail,
+      };
 }
 
 /** Splits [0,1) into `count` equal slot ranges. */
