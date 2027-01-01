@@ -53,12 +53,11 @@ pnpm preview      # port 4173
 Branch `feat/portfolio-2027` (PR open). All sections are wired; Heimdall review findings fixed.
 Pending:
 
-1. **Projects section is heavier than the others**: with `?gl=0`, p50 ≈ 33 ms (every frame
-   dropped) vs 16.7 ms elsewhere. Profile paint/raster (clip-path masks, SVG covers, font-stretch,
-   segment count in `engine/layouts/projects.ts` / `engine/canvas2d.ts`) and fix without changing
-   the look.
-2. **Nav legibility**: large section headings (e.g. Education, "…in Psychology") scroll under the
-   fixed nav and overlap its links. Strengthen the scrim without `backdrop-filter`.
+1. ~~Projects section heavier with `?gl=0`~~ (done 2027-01-01): the cost was Skia stroking long
+   vertical threads in software (~20 ms/draw). `engine/threadRaster.ts` writes the pixels instead;
+   Projects now p50 16.7 / p90 16.7 ms (was p90 33) in headless Chromium at 1440×900.
+2. ~~Nav legibility~~ (done 2027-01-01): the scrim is ~95 % opaque over the whole nav height and
+   fades out below it.
 3. `sections/Projects/dialog.ts` `dimPage` timers are never cleared on unmount.
 4. Duplicate nav `aria-label` in `layout/Nav.tsx` (desktop + mobile).
 5. 7 remaining lint warnings in classic (need behavior changes).
