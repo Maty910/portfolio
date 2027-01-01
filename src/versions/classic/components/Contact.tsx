@@ -65,7 +65,8 @@ export function Contact() {
               <div className="flex gap-2 w-full md:w-auto max-[880px]:flex-row">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-text-primary font-bold hover:opacity-90 hover:scale-105 hover:shadow-lg hover:shadow-primary/30 transition-all duration-500 group group/mail btn-shiny no-underline"
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary font-bold hover:opacity-90 hover:scale-105 hover:shadow-lg hover:shadow-primary/30 transition-all duration-500 group group/mail btn-shiny no-underline"
+                  style={{ color: "var(--color-on-primary)" }}
                 >
                   <div className="absolute inset-0 -translate-x-full group-hover/mail:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
                   <Send
@@ -83,7 +84,7 @@ export function Contact() {
                   title={t("contact.copyEmail")}
                   aria-label={copied ? t("contact.emailCopied") : t("contact.copyEmailAria")}
                 >
-                  {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
+                  {copied ? <Check size={18} className="text-success-text" /> : <Copy size={18} />}
                 </button>
               </div>
             </div>
@@ -99,7 +100,6 @@ export function Contact() {
             rel="noopener noreferrer"
             className="group relative flex flex-col max-[880px]:flex-row max-[880px]:items-center gap-4 max-[880px]:gap-3 p-5 max-[880px]:p-4 rounded-xl bg-text-primary/5 border border-text-primary/10 transition-all duration-300 ease-out hover:bg-text-primary/10 hover:border-primary/30 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] overflow-hidden animate-in fade-in slide-in-from-bottom-8 cursor-pointer no-underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             style={{ animationDelay: "250ms" }}
-            aria-label={t("contact.visitLinkedIn")}
           >
             {/* Icono */}
             <div
@@ -135,7 +135,6 @@ export function Contact() {
             rel="noopener noreferrer"
             className="group relative flex flex-col max-[880px]:flex-row max-[880px]:items-center gap-4 max-[880px]:gap-3 p-5 max-[880px]:p-4 rounded-xl bg-text-primary/5 border border-text-primary/10 transition-all duration-300 ease-out hover:bg-text-primary/10 hover:border-primary/30 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] overflow-hidden animate-in fade-in slide-in-from-bottom-8 cursor-pointer no-underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             style={{ animationDelay: "350ms" }}
-            aria-label={t("contact.visitGitHub")}
           >
             {/* Icono */}
             <div className="p-2.5 rounded-xl bg-gradient-to-br from-text-primary/10 to-text-primary/5 border border-text-primary/20 text-text-primary transition-all duration-300 relative z-10 max-[880px]:shrink-0 max-[880px]:mr-3">
