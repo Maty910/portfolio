@@ -73,8 +73,10 @@ function cancelFadeBack(el: HTMLElement): string {
 
 /**
  * Everything on the page that is not an ancestor of `layer`, and not the threads stage, becomes
- * inert and fades out; the thread stays. Returns the function that puts it all back; its fade-back
- * timers are cancelled by the next `dimPage`, or at once with `flushFadeBack`.
+ * inert and fades out; the thread stays. That includes what mounts under `root` later (a lazy
+ * section replacing its placeholder): it is dimmed at once, unless it is another modal layer.
+ * Returns the function that puts it all back; its fade-back timers are cancelled by the next
+ * `dimPage`, or at once with `flushFadeBack`.
  * `keep` are elements (the stage canvas) that must stay visible and untouched.
  */
 export function dimPage(
@@ -84,14 +86,15 @@ export function dimPage(
   ms: number
 ): () => void {
   const saved: Saved[] = [];
-  for (const child of Array.from(root.children)) {
-    if (!(child instanceof HTMLElement)) continue;
+  const dim = (child: Node, late: boolean): void => {
+    if (!(child instanceof HTMLElement)) return;
     if (
       child === layer ||
       child.contains(layer) ||
-      keep.some((k) => child === k || child.contains(k))
+      keep.some((k) => child === k || child.contains(k)) ||
+      saved.some((s) => s.el === child)
     )
-      continue;
+      return;
     saved.push({
       el: child,
       opacity: child.style.opacity,
@@ -99,12 +102,32 @@ export function dimPage(
       pointer: child.style.pointerEvents,
       inert: child.hasAttribute("inert"),
     });
-    child.style.transition = `opacity ${ms}ms var(--ease-out)`;
+    const fade = `opacity ${ms}ms var(--ease-out)`;
+    // A late element was never on screen: no fade-out, even if its styles were already computed.
+    child.style.transition = late ? "none" : fade;
     child.style.opacity = "0";
     child.style.pointerEvents = "none";
     child.setAttribute("inert", "");
-  }
+    if (late) {
+      child.getBoundingClientRect(); // commit the hidden state before fading is allowed
+      child.style.transition = fade;
+    }
+  };
+  for (const child of Array.from(root.children)) dim(child, false);
+  // Only direct children: anything deeper is already inside a dimmed, inert subtree. The callback
+  // is a microtask, so it runs before the new element is painted.
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of Array.from(record.addedNodes)) {
+        if (node.parentNode !== root) continue;
+        if (node instanceof Element && node.getAttribute("aria-modal") === "true") continue;
+        dim(node, true);
+      }
+    }
+  });
+  observer.observe(root, { childList: true });
   return () => {
+    observer.disconnect();
     for (const s of saved) {
       s.el.style.opacity = s.opacity;
       s.el.style.pointerEvents = s.pointer;

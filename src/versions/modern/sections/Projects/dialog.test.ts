@@ -81,4 +81,43 @@ describe("dimPage", () => {
     expect(page.style.transition).toBe("transform 1s");
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("dims an element appended while the page is dimmed, and restores it", async () => {
+    const { root, page, stage, layer } = setup();
+    const restore = dimPage(root, layer, [stage], 200);
+    const footer = document.createElement("footer");
+    footer.style.transition = "color 1s";
+    page.replaceWith(footer);
+    await Promise.resolve();
+    expect(footer.style.opacity).toBe("0");
+    expect(footer.style.pointerEvents).toBe("none");
+    expect(footer.hasAttribute("inert")).toBe(true);
+    restore();
+    expect(footer.style.opacity).toBe("");
+    expect(footer.style.pointerEvents).toBe("");
+    expect(footer.hasAttribute("inert")).toBe(false);
+    vi.advanceTimersByTime(240);
+    expect(footer.style.transition).toBe("color 1s");
+  });
+
+  it("leaves a modal layer that replaces the current one alone", async () => {
+    const { root, stage, layer } = setup();
+    const restore = dimPage(root, layer, [stage], 200);
+    const next = document.createElement("div");
+    next.setAttribute("aria-modal", "true");
+    root.append(next);
+    await Promise.resolve();
+    expect(next.hasAttribute("inert")).toBe(false);
+    restore();
+  });
+
+  it("stops watching the root once restored", async () => {
+    const { root, stage, layer } = setup();
+    dimPage(root, layer, [stage], 200)();
+    const footer = document.createElement("footer");
+    root.append(footer);
+    await Promise.resolve();
+    expect(footer.hasAttribute("inert")).toBe(false);
+    expect(footer.style.opacity).toBe("");
+  });
 });
