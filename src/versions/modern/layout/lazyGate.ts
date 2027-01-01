@@ -12,12 +12,21 @@ export type LazyId = (typeof LAZY_ORDER)[number];
 
 const isLazyId = (id: string): id is LazyId => (LAZY_ORDER as readonly string[]).includes(id);
 
+/** `decodeURIComponent` that never throws: a mangled share link (`#%E0%A4%A`) is just no target. */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 /**
  * Lazy sections a location needs right now: the target of the hash and everything above it, or the
  * Projects section for a `?project=` link. Empty for locations that land on the eager sections.
  */
 export function idsForLocation(search: string, hash: string): readonly LazyId[] {
-  const id = decodeURIComponent(hash.replace(/^#/, ""));
+  const id = safeDecode(hash.replace(/^#/, ""));
   if (isLazyId(id)) return LAZY_ORDER.slice(0, LAZY_ORDER.indexOf(id) + 1);
   return new URLSearchParams(search).has("project") ? ["projects"] : [];
 }
@@ -25,7 +34,7 @@ export function idsForLocation(search: string, hash: string): readonly LazyId[] 
 /** The lazy section an in-page link points at, or null (external links, eager sections, other). */
 export function lazyTargetOfHref(href: string | null): LazyId | null {
   if (!href?.startsWith("#")) return null;
-  const id = decodeURIComponent(href.slice(1));
+  const id = safeDecode(href.slice(1));
   return isLazyId(id) ? id : null;
 }
 
