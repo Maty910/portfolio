@@ -13,7 +13,7 @@ import type { Project } from "../../../../domain";
 import { projectsStore } from "../../engine/layouts/projects";
 import { useEngine } from "../../engine/hooks";
 import { Cover } from "./Cover";
-import { dimPage, trapTab } from "./dialog";
+import { dimPage, flushFadeBack, trapTab } from "./dialog";
 import { ProjectLinks, Stack } from "./ProjectItem";
 import { projectsStrings } from "./strings";
 import { coverImage, displayFor, displayName, metaLine } from "./viewModel";
@@ -139,6 +139,11 @@ export function ProjectDetail({
       target?.focus({ preventScroll: true });
     };
   }, [open, root, onClose, originRef, project.slug, name, t.detail.titleSuffix, reducedMotion]);
+
+  // Declared AFTER the dialog effect on purpose: on unmount React runs a component's cleanups in
+  // order, so this one runs after `restore()` and ends the fade-back timers it just started. They
+  // would otherwise outlive the section (e.g. switching to 2026 with a project open).
+  useEffect(() => () => flushFadeBack(root), [root]);
 
   const state = !open ? "closing" : entered ? "open" : "opening";
 
