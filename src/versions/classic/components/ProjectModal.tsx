@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Code2, ExternalLink, Github, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../../features/i18n";
 import type { ProjectCard } from "../viewModels";
@@ -12,6 +12,7 @@ type Props = {
 
 export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
   const { t } = useLanguage();
+  const titleId = useId();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const images = project?.images ?? [];
@@ -65,6 +66,7 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
         className="fixed inset-0 bg-bg-base/80 backdrop-blur-sm z-[99999] flex items-center justify-center p-4 animate-in fade-in duration-300"
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         onClick={onClose}
       >
         <div
@@ -90,14 +92,17 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
           </button>
 
           {/* Header */}
-          <header className="pr-12 mb-6 pb-4 border-b border-text-primary/10">
-            <h3 className="m-0 mb-3 text-text-primary text-2xl md:text-3xl font-bold leading-tight">
+          <div className="pr-12 mb-6 pb-4 border-b border-text-primary/10">
+            <h3
+              id={titleId}
+              className="m-0 mb-3 text-text-primary text-2xl md:text-3xl font-bold leading-tight"
+            >
               {project.title}
             </h3>
             <p className="text-text-secondary m-0 text-sm md:text-base leading-relaxed">
               {project.description}
             </p>
-          </header>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-6 md:gap-8 items-start">
             {/* --- CAROUSEL / SLIDER DE IMÁGENES --- */}
