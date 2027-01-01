@@ -25,7 +25,10 @@ import {
  * list skeleton and the detail skeleton always have 3 lanes and 32 knots, so `fork` just lerps.
  */
 
-export const LOOP_KNOTS = 12;
+/** Knots of each loop when two are on screen; also the smallest a loop gets. */
+export const LOOP_KNOTS = 13;
+/** A single loop takes more of the 32-knot budget: the rail is straight and needs few. */
+export const SOLO_LOOP_KNOTS = 22;
 export const MAX_LOOPS = 2;
 export const LANES = 3;
 /** Where a project becomes "wound", as a fraction of the viewport height from the top. */
@@ -35,7 +38,6 @@ const CORNER = 34;
 const TURNS = 1.12;
 /** Half width of a wound cord (per lane, before the lane's own scale): filaments stay distinct. */
 const TAUT_HW = 6.5;
-const LOOP_STEPS = LOOP_KNOTS - 4; // knots that actually travel around the thumbnail
 
 /**
  * The list thread is three bundles of threads (one third each) so a wound cord reads as filaments,
@@ -252,7 +254,8 @@ function wrapPoint(
   out.y = item.cy - s + B * ey;
 }
 
-function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
+function loopKnots(c: Ctx, plan: LoopPlan, count: number): Knot[] {
+  const steps = count - 4; // knots that actually travel around the thumbnail
   const w = clamp(c.wound[plan.index] ?? 0);
   const pad = c.compact ? 8 : 18;
   const taut = TAUT_HW * (c.compact ? 0.42 : 1) * c.style.hw;
@@ -264,8 +267,8 @@ function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
   const startTheta = Math.PI * 1.25;
   const pt = { x: 0, y: 0 };
   const knots: Knot[] = [];
-  for (let j = 0; j < LOOP_KNOTS; j += 1) {
-    const along = j / (LOOP_KNOTS - 1);
+  for (let j = 0; j < count; j += 1) {
+    const along = j / (count - 1);
     const collapsed = railKnot(c, lerp(plan.entryY, plan.exitY, along));
     let x: number;
     let y: number;
@@ -274,11 +277,11 @@ function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
       x = entry.x;
       y = entry.y;
       hw = entry.hw;
-    } else if (j === LOOP_KNOTS - 1) {
+    } else if (j === count - 1) {
       x = exit.x;
       y = exit.y;
       hw = exit.hw;
-    } else if (j === LOOP_KNOTS - 2) {
+    } else if (j === count - 2) {
       // Pre-exit waypoint below-left of the thumbnail: the thread leaves under the text column.
       const left = plan.item.cx - (plan.item.rx + pad) * loose - 34;
       x = Math.max(left, entry.x + 40);
@@ -291,8 +294,8 @@ function loopKnots(c: Ctx, plan: LoopPlan): Knot[] {
       hw = taut;
     } else {
       const k = j - 2;
-      const theta = startTheta - (k / (LOOP_STEPS - 1)) * Math.PI * 2 * TURNS;
-      const radial = loose * (1 + (1 - k / (LOOP_STEPS - 1)) * 0.07);
+      const theta = startTheta - (k / (steps - 1)) * Math.PI * 2 * TURNS;
+      const radial = loose * (1 + (1 - k / (steps - 1)) * 0.07);
       wrapPoint(plan, c.s, theta, radial, pad, pt);
       x = pt.x;
       y = pt.y;
@@ -318,7 +321,8 @@ export function listKnots(
   const s = scrollOf(g, t, vp.h);
   const c: Ctx = { g, vp, wound, s, style, scratch: { x: 0, hw: 0 }, compact: isCompact(vp) };
   const loops = planLoops(g, wound, s, vp);
-  const railCount = POINTS - LOOP_KNOTS * loops.length;
+  const loopCount = loops.length === 1 ? SOLO_LOOP_KNOTS : LOOP_KNOTS;
+  const railCount = POINTS - loopCount * loops.length;
   const yTop = -PAD;
   const yBot = vp.h + PAD;
   const knots: Knot[] = [];
@@ -345,13 +349,13 @@ export function listKnots(
     nBelow = railCount - nAbove;
   } else {
     nAbove = 3;
-    nBetween = 2;
-    nBelow = 3;
+    nBetween = 1;
+    nBelow = railCount - nAbove - nBetween;
   }
 
   for (let i = 0; i < nAbove; i += 1) rail(lerp(topStart, first.entryY, i / nAbove));
   loops.forEach((plan, li) => {
-    knots.push(...loopKnots(c, plan));
+    knots.push(...loopKnots(c, plan, loopCount));
     if (li < loops.length - 1) {
       const next = loops[li + 1];
       for (let i = 0; i < nBetween; i += 1) {
@@ -458,10 +462,14 @@ export function createProjectsLayout(store: ProjectsStore): ThreadLayout {
     const list = (lane: number): Knot[] => listKnots(g, store.wound, t, vp, LANE_STYLES[lane]);
     const dg = fork > 0 ? detailGeometry(vp, store.detail) : null;
 
+    // The loops are the only tight curves here: ask the Canvas 2D fallback to sample them finely.
+    const smooth = fork < 1 && planLoops(g, store.wound, scrollOf(g, t, vp.h), vp).length > 0;
+
     const lanes: Lane[] = ranges.map(([slotStart, slotEnd], lane) => ({
       slotStart,
       slotEnd,
       knots: dg ? lerpKnots(list(lane), detailKnots(dg, lane), fork) : list(lane),
+      smooth,
     }));
 
     // Dense text beside the rail: stay calm; the wrapped thumbnails and the cord get the light.
