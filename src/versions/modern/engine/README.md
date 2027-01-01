@@ -107,7 +107,7 @@ buildLane(a, b, at, { tone: TONES.ember, opacity: 0.6 });
 sets it also has its knot `glow` honoured by the fallback, which otherwise ignores glow. The hero
 uses it so that its shape and text shading read with the fallback's few threads.
 
-`smooth` (optional, Canvas 2D only) samples a lane twice as finely, for tight curves such as the
+`smooth` (optional) samples a lane more finely in both renderers, for tight curves such as the
 project loops around the orbs, which would otherwise read as polygons.
 
 ### Live layout inputs: `revision()` (optional)
