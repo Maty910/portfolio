@@ -4,7 +4,10 @@ import { SectionHeading } from "../../design-system/primitives";
 import {
   CLAIMS_GAP,
   howAnchors,
+  howIsList,
   howIWorkLayout,
+  howListLayout,
+  howStageOpacity,
   howTitleSize,
   LANE_LABEL_GAP,
 } from "../../engine/layouts";
@@ -35,7 +38,12 @@ export function HowIWork() {
   const vp = useViewport();
   const a = useMemo(() => howAnchors(vp), [vp]);
   const stageRef = useRef<HTMLDivElement>(null);
-  const sectionRef = useThreadSection({ id: "how", layout: howIWorkLayout, progress: "pinned" });
+  const list = howIsList(vp);
+  const sectionRef = useThreadSection({
+    id: "how",
+    layout: list ? howListLayout : howIWorkLayout,
+    progress: "pinned",
+  });
   const commits = getCommitCount();
   const g = a.g;
   const compact = g.compact;
@@ -46,10 +54,27 @@ export function HowIWork() {
     if (!stage) return;
     const index = frame.sections.findIndex((s) => s.id === "how");
     stage.style.setProperty("--t", progressOf(frame.scene, index).toFixed(4));
+    const m = frame.metrics[index];
+    // Native scroll, not the smoothed one: the HTML moves with the page.
+    stage.style.opacity =
+      list || !m
+        ? ""
+        : howStageOpacity(window.scrollY, m.top, m.height, frame.viewport.h).toFixed(3);
   });
 
   const hw = g.hwLane;
   const stageStyle = { "--title-size": `${howTitleSize(vp.w, vp.h)}px` } as CSSProperties;
+
+  if (list)
+    return (
+      <section id="how" ref={sectionRef} className={styles.list} aria-labelledby="how-title">
+        <div ref={stageRef} className={styles.listStage}>
+          <SectionHeading id="how-title">{t.how.title}</SectionHeading>
+          <p className={styles.listLead}>{t.how.lead}</p>
+          <ListSteps lang={lang} commits={commits} />
+        </div>
+      </section>
+    );
 
   return (
     <section id="how" ref={sectionRef} className={styles.how} aria-labelledby="how-title">
@@ -194,6 +219,51 @@ function Node({
       {showDuty ? <p className={styles.nodeDuty}>{duty}</p> : null}
       {children}
     </li>
+  );
+}
+
+function ListSteps({
+  lang,
+  commits,
+}: {
+  readonly lang: "es" | "en";
+  readonly commits: number | null;
+}) {
+  const t = strings[lang];
+  const steps = [
+    { id: "odin", title: "Odin", ...ODIN[lang] },
+    { id: "thor", title: "Thor × 5", ...THOR[lang] },
+    { id: "hemogram", title: t.how.claimsTitle, verb: "Claims", duty: t.how.claimsDuty },
+    { id: "heimdall", title: "Heimdall", ...HEIMDALL[lang] },
+    { id: "merge", title: BUILD_BRANCH, ...MERGE[lang] },
+    { id: "saga", title: "Saga", ...SAGA[lang] },
+  ];
+  return (
+    <ol className={styles.steps} aria-label={t.how.stepsLabel}>
+      {steps.map((s) => (
+        <li key={s.id} data-kind={s.id}>
+          <p className={s.id === "merge" ? styles.nodeMono : styles.nodeName}>{s.title}</p>
+          <p className={styles.nodeVerb}>{s.verb}</p>
+          <p className={styles.nodeDuty}>{s.duty}</p>
+          {s.id === "thor" ? (
+            <ul className={styles.stats}>
+              {LANES.map((lane) => (
+                <li key={lane.id}>
+                  {lane.branch}: {lane.text[lang].duty}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {s.id === "merge" ? (
+            <ul className={styles.stats}>
+              {commits !== null ? <li>{t.how.commits(commits)}</li> : null}
+              <li>{t.how.worktrees}</li>
+              <li>{t.how.filePerCommit}</li>
+            </ul>
+          ) : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
