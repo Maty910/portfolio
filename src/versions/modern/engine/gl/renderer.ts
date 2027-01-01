@@ -33,6 +33,10 @@ import { rasterizeMask, type MaskLine } from "./textMask";
 /** Max strings simulated (and rows of the string texture). Thread slots index into it. */
 const STRINGS = 96;
 const NODES = 32;
+
+/** Segment multiplier while a skeleton has tight curves (whole: 80 / 120 / 160 stay even). */
+const SMOOTH_SEGMENTS = 1.5;
+
 /** #0b0914-ish: oklch(0.13 0.02 290) in linear-ish sRGB. */
 const BG: readonly [number, number, number] = [0.028, 0.024, 0.057];
 const SIM_SLEEP_ENERGY = 0.4;
@@ -399,6 +403,9 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
 
     resize(viewport.w, viewport.h);
     const tier = TIERS[quality.tier];
+    // Tight curves (`Lane.smooth`) need shorter segments than the straight runs of a thread.
+    const tight = [skA, skB].some((sk) => sk.lanes.some((lane) => lane.smooth));
+    const segments = tight ? tier.segments * SMOOTH_SEGMENTS : tier.segments;
 
     gl.useProgram(program);
     gl.bindVertexArray(vao);
@@ -436,7 +443,7 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     gl.uniform1f(loc.uTime, time);
     gl.uniform1f(loc.uPhase, phase);
     gl.uniform1f(loc.uThreads, tier.threads);
-    gl.uniform1f(loc.uSegments, tier.segments);
+    gl.uniform1f(loc.uSegments, segments);
     gl.uniform1f(loc.uPluck, pluck);
     gl.uniform1f(loc.uLife, f.reduced ? 0 : 1);
     gl.uniform4f(loc.uIntro, intro.spread, intro.front, intro.weave, intro.glyph);
@@ -446,7 +453,7 @@ export function mountThreads(options: MountOptions): ThreadsHandle | null {
     gl.uniform4f(loc.uHi1, h1.x, h1.hw, h1.strength, h1.hue);
     gl.uniform2f(loc.uHiAxis, h0.axis === "y" ? 1 : 0, h1.axis === "y" ? 1 : 0);
 
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (tier.segments + 1) * 2, tier.threads);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (segments + 1) * 2, tier.threads);
     // Ambient motion (wander, pulses) is always alive unless reduced motion is on.
     return !f.reduced || !introDone;
   };
