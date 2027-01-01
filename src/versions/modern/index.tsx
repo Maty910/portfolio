@@ -15,6 +15,19 @@ import { Hero } from "./sections/Hero/Hero";
 import { HowIWork } from "./sections/HowIWork/HowIWork";
 import styles from "./modern.module.css";
 
+/** The browser chrome follows the page: HILOS is always dark, whatever the OS scheme. */
+function useThemeColor(): void {
+  useEffect(() => {
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    const previous = metas.map((meta) => meta.content);
+    for (const meta of metas) meta.content = "#07050f";
+    return () =>
+      metas.forEach((meta, i) => {
+        meta.content = previous[i];
+      });
+  }, []);
+}
+
 /** Themes the global version pill (rendered by VersionRoot) while this version is mounted. */
 function useVersionPillTheme(): void {
   useEffect(() => {
@@ -44,6 +57,7 @@ function Page() {
   const nameLines = useRef<HTMLElement[]>([]);
   const gate = useLazyGate();
   useVersionPillTheme();
+  useThemeColor();
   useVersionPillVisibility();
 
   return (

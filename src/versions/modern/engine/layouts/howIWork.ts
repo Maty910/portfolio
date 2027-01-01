@@ -67,10 +67,31 @@ const HEIMDALL_H_LITE = 46;
 export const howTitleSize = (w: number, h: number): number =>
   Math.min(clamp(19.2 + 0.074 * w, 44, 128), h * 0.115);
 
+/** Desktop: lane gap and centre line that fit between the title and the claims label. */
+function desktopFit(vp: Viewport, titleBottom: number, labelH: number) {
+  const hwLane = clamp(vp.h * 0.018, 9, 20);
+  const bottom = vp.h - 28 - 98 - CLAIMS_GAP - hwLane;
+  const top = titleBottom + 14 + labelH + LANE_LABEL_GAP + hwLane;
+  return { gap: (bottom - top) / (LANE_COUNT - 1), cy: (top + bottom) / 2 };
+}
+
+const titleBottomOf = ({ w, h }: Viewport): number => HOW_NAV_H + 24 + howTitleSize(w, h) * 0.92;
+
+/**
+ * True on wide-but-short screens (landscape phones, 200% zoom) where the pinned diagram cannot
+ * hold its labels: the section then unpins and shows the steps as a plain list. Portrait phones
+ * keep their own layout.
+ */
+export function howIsList(vp: Viewport): boolean {
+  if (vp.w <= vp.h) return false;
+  if (isCompact(vp)) return vp.h < 600;
+  return desktopFit(vp, titleBottomOf(vp), 20).gap < 48;
+}
+
 export function howGeometry(vp: Viewport): HowGeometry {
   const { w, h } = vp;
   const compact = isCompact(vp);
-  const titleBottom = HOW_NAV_H + 24 + howTitleSize(w, h) * 0.92;
+  const titleBottom = titleBottomOf(vp);
 
   if (compact) {
     const gap = clamp(h * 0.075, 52, 66);
@@ -99,20 +120,14 @@ export function howGeometry(vp: Viewport): HowGeometry {
   }
 
   const hwLane = clamp(h * 0.018, 9, 20);
-  const claimsH = 98;
-  const bottom = h - 28 - claimsH - CLAIMS_GAP - hwLane;
-  const fit = (labelH: number): { gap: number; cy: number } => {
-    const top = titleBottom + 14 + labelH + LANE_LABEL_GAP + hwLane;
-    return { gap: (bottom - top) / (LANE_COUNT - 1), cy: (top + bottom) / 2 };
-  };
   let laneLabelH = 44;
   let laneDuty = true;
-  let fitted = fit(laneLabelH);
+  let fitted = desktopFit(vp, titleBottom, laneLabelH);
   if (fitted.gap < 78 || w < 1100) {
     // Narrow or short: lane labels keep the branch name only (no room for the duty line).
     laneLabelH = 20;
     laneDuty = false;
-    fitted = fit(laneLabelH);
+    fitted = desktopFit(vp, titleBottom, laneLabelH);
   }
   const gap = clamp(fitted.gap, 48, 118);
   const cy = fitted.cy;
@@ -207,6 +222,33 @@ export const howIWorkLayout: ThreadLayout = (t: number, vp: Viewport): Skeleton 
         : NO_HIGHLIGHT,
       gate > 0 ? { x: g.gateX, hw: g.compact ? 14 : 22, strength: gate, hue: 1 } : NO_HIGHLIGHT,
     ],
+  };
+};
+
+/**
+ * How visible the stage's HTML is while the section enters or leaves the pin. The HTML scrolls
+ * with the page but the threads stay put, so it fades before they can strike through it.
+ */
+export function howStageOpacity(scrollY: number, top: number, height: number, vh: number): number {
+  const entering = (top - scrollY) / vh;
+  const leaving = (scrollY - (top + height - vh)) / vh;
+  return Math.min(clamp(1 - entering * 4), clamp(1 - leaving * 12));
+}
+
+/** The unpinned list: the five lanes run straight down the left gutter, clear of the text. */
+export const howListLayout: ThreadLayout = (_t: number, vp: Viewport): Skeleton => {
+  const gutter = clamp(9.6 + 0.03 * vp.w, 20, 72);
+  const x = clamp(gutter * 0.5, 10, 40);
+  return {
+    lanes: slotRanges(LANE_COUNT).map(([a, b], k) =>
+      buildLane(a, b, (u) => ({
+        x: x + (k - (LANE_COUNT - 1) / 2) * 3.5,
+        y: lerp(-20, vp.h + 20, u),
+        hw: 0.6,
+      }))
+    ),
+    fx: { intensity: 0.42, front: 1, pulses: 0.3, braid: 0.2, pluck: 0.2 },
+    highlights: [NO_HIGHLIGHT, NO_HIGHLIGHT],
   };
 };
 

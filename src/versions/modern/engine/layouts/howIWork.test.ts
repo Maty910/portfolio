@@ -6,7 +6,10 @@ import {
   LANE_LABEL_GAP,
   howAnchors,
   howGeometry,
+  howIsList,
   howIWorkLayout,
+  howListLayout,
+  howStageOpacity,
 } from "./index";
 
 /** Every desktop-ish viewport a visitor can realistically have. */
@@ -96,5 +99,38 @@ describe("howIWork label slots (phone)", () => {
       expect(a.heimdall.x).toBeGreaterThan(a.g.gateX);
       expect(a.heimdall.x + a.g.colW).toBeLessThanOrEqual(vp.w);
     }
+  });
+});
+
+describe("howIWork short landscape and zoomed viewports", () => {
+  it("falls back to a list where the diagram cannot hold its labels", () => {
+    for (const vp of [
+      { w: 844, h: 390 },
+      { w: 720, h: 450 },
+      { w: 667, h: 375 },
+      { w: 932, h: 430 },
+    ])
+      expect(howIsList(vp), `@${vp.w}x${vp.h}`).toBe(true);
+  });
+
+  it("stays pinned on common desktops and portrait phones", () => {
+    for (const vp of [...PHONES, ...DESKTOPS])
+      expect(howIsList(vp), `@${vp.w}x${vp.h}`).toBe(false);
+  });
+
+  it("keeps the list threads inside the left gutter", () => {
+    for (const lane of howListLayout(0, { w: 844, h: 390 }).lanes)
+      for (const k of lane.knots) expect(k.x + k.hw).toBeLessThan(35);
+  });
+});
+
+describe("howStageOpacity", () => {
+  const at = (scrollY: number): number => howStageOpacity(scrollY, 900, 4140, 900);
+
+  it("is fully visible while pinned and gone shortly after entering or leaving", () => {
+    expect(at(900)).toBe(1);
+    expect(at(900 + 3240)).toBe(1);
+    expect(at(900 + 3240 + 120)).toBe(0);
+    expect(at(900 - 240)).toBe(0);
   });
 });

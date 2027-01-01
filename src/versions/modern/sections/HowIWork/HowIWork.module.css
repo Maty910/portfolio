@@ -24,9 +24,10 @@
   pointer-events: none;
 }
 
-/* The title never outgrows the stage height; the layout budgets its bottom edge from the same
+/* Title size is scoped under .head so it beats the shared heading's own size.
+   The title never outgrows the stage height; the layout budgets its bottom edge from the same
    formula (howTitleSize), so lane labels can never run into it. */
-.title {
+.head .title {
   font-size: var(--title-size, var(--t-h2));
 }
 
@@ -37,6 +38,13 @@
   line-height: 1.45;
   color: var(--fg-2);
   text-wrap: pretty;
+}
+
+/* Between tablet and small laptop the fork starts close to the text: keep the lead narrow. */
+@media (min-width: 760px) and (max-width: 1200px) {
+  .lead {
+    max-width: min(30ch, 22vw);
+  }
 }
 
 .nodes {
@@ -195,15 +203,18 @@
   position: absolute;
   left: -1px;
   width: 2px;
-  height: calc(34px * var(--seen));
+  height: 34px;
+  transform: scaleY(var(--seen));
   background: var(--c-ember);
   border-radius: 1px;
 }
 .gateMark::before {
   bottom: 22px;
+  transform-origin: bottom;
 }
 .gateMark::after {
   top: 22px;
+  transform-origin: top;
 }
 
 .hint {
@@ -248,7 +259,7 @@
     font-size: 1.05rem;
   }
   .nodeMono {
-    font-size: 0.625rem;
+    font-size: var(--t-label);
   }
   .node[data-kind="gate"] .nodeName,
   .node[data-kind="saga"] .nodeName {
@@ -285,4 +296,41 @@
   .hint {
     display: none;
   }
+}
+
+/* Wide but short screens: no pin, just the steps in order. The threads run down the gutter. */
+.list {
+  position: relative;
+  z-index: 1;
+  padding: calc(var(--nav-h, 72px) + var(--s-6)) var(--gutter) var(--s-8);
+  padding-left: calc(var(--gutter) + var(--s-3));
+}
+
+.listStage {
+  display: grid;
+  gap: var(--s-5);
+  max-width: var(--measure);
+}
+
+.listLead {
+  margin: 0;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.steps {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps > li {
+  display: grid;
+  gap: 2px;
+}
+
+.steps > li[data-kind="heimdall"] .nodeName {
+  color: var(--c-ember);
 }
