@@ -179,12 +179,21 @@
   }
 }
 
+/* Full height and opaque: nothing of the page shows through, and an outside tap lands on it. */
 .sheet {
   position: fixed;
-  inset: var(--nav-h, 72px) 0 auto 0;
-  padding: var(--s-5) var(--gutter) var(--s-7);
-  background: oklch(0.13 0.02 290 / 0.96);
-  border-bottom: 1px solid var(--line);
+  inset: var(--nav-h, 72px) 0 0 0;
+  padding: var(--s-5) var(--gutter) max(var(--s-7), env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-ink-0);
+}
+
+/* The bar itself turns solid while the menu is open (the scrim is clear at the very top). */
+@media (max-width: 899px) {
+  .bar:has(.sheet:not([hidden])) {
+    background: var(--c-ink-0);
+  }
 }
 
 .sheet[hidden] {
