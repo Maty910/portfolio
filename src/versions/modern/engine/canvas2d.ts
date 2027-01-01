@@ -1,9 +1,11 @@
 import type { EngineCore, FrameInfo } from "./core";
 import { hash01, lerp } from "./math";
 import {
+  evalLane,
   evalThread,
   laneForSlot,
   layoutRevision,
+  makeLanePoint,
   morphAmount,
   TONES,
   toneRgb,
@@ -32,8 +34,23 @@ export interface Canvas2dHandle {
 }
 
 const MIN_INTERVAL = 1000 / 30;
-const STEPS = 36;
+const STEPS = 44;
 const NODES = STEPS + 1;
+/** Upper bound of `Lane.detail`. */
+const MAX_DETAIL = 3;
+/** Knot glow is quantised to these levels (only for lanes that set `detail`). */
+const GLOW_LEVELS = [0.24, 0.5, 0.8, 1.1, 1.5] as const;
+const PLAIN_GLOW = 3;
+/** Px left between two strokes of different glow levels. */
+const JOINT_GAP = 1.6;
+
+const glowLevel = (glow: number): number => {
+  if (glow < 0.37) return 0;
+  if (glow < 0.65) return 1;
+  if (glow < 0.95) return 2;
+  return glow < 1.3 ? PLAIN_GLOW : 4;
+};
+
 /** Below this energy the strings are at rest and the simulation sleeps (matches the GL path). */
 const SIM_SLEEP_ENERGY = 4;
 /** Tone is quantised to this many steps so threads can share strokes. */
@@ -101,6 +118,11 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   let sb: Skeleton | null = null;
   const pa: ThreadPoint = { x: 0, y: 0 };
   const pb: ThreadPoint = { x: 0, y: 0 };
+  // Points of one batch, traced once and stroked once per glow level.
+  const pointX = new Float32Array(count * MAX_DETAIL * NODES);
+  const pointY = new Float32Array(count * MAX_DETAIL * NODES);
+  const pointGlow = new Uint8Array(count * MAX_DETAIL * NODES);
+  const lanePoint = makeLanePoint();
 
   const resize = (vw: number, vh: number): void => {
     const nextDpr = Math.min(window.devicePixelRatio || 1, dprCap);
@@ -115,24 +137,58 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     key = "";
   };
 
-  /** Inks thread `i` of the current scene into the open raster group. */
-  const inkThread = (out: ThreadRaster, a: Skeleton, b: Skeleton, blend: number, i: number) => {
-    const slot = (i + 0.5) / count;
-    let px = 0;
-    let py = 0;
+  /**
+   * Writes the polyline of one stroke of thread `i` into the point buffers at `at`. `offset` moves
+   * the stroke inside the thread's own slot, which is how `Lane.detail` thickens a lane.
+   */
+  const trace = (
+    a: Skeleton,
+    b: Skeleton,
+    blend: number,
+    i: number,
+    offset: number,
+    at: number
+  ) => {
+    const slot = (i + 0.5 + offset) / count;
+    const la = laneForSlot(a, slot);
+    const lb = laneForSlot(b, slot);
     for (let s = 0; s <= STEPS; s += 1) {
       const u = s / STEPS;
+      const m = blend > 0 ? morphAmount(blend, u, jitter[i]) : 0;
       evalThread(a, slot, u, pa);
       if (blend > 0) {
         evalThread(b, slot, u, pb);
-        const m = morphAmount(blend, u, jitter[i]);
         pa.x = lerp(pa.x, pb.x, m);
         pa.y = lerp(pa.y, pb.y, m);
       }
       if (simAwake) pa.y += sim.y[i * NODES + s] * pluckAmount;
-      if (s > 0) out.segment(px, py, pa.x, pa.y);
-      px = pa.x;
-      py = pa.y;
+      pointX[at + s] = pa.x;
+      pointY[at + s] = pa.y;
+      const ga = la.detail ? evalLane(la, u, lanePoint).glow : 1;
+      const gb = lb.detail ? evalLane(lb, u, lanePoint).glow : 1;
+      pointGlow[at + s] = la.detail || lb.detail ? glowLevel(lerp(ga, gb, m)) : PLAIN_GLOW;
+    }
+  };
+
+  /** Strokes the segments of the traced polylines that sit at glow `level` (-1 = all of them). */
+  const ink = (out: ThreadRaster, strokes: number, level: number): void => {
+    for (let k = 0; k < strokes; k += 1) {
+      const at = k * NODES;
+      for (let s = 1; s <= STEPS; s += 1) {
+        const p = at + s;
+        if (level >= 0 && pointGlow[p] !== level) continue;
+        let x = pointX[p - 1];
+        let y = pointY[p - 1];
+        // Two glow levels add up where they meet: pull back the cap so the joint does not glint.
+        if (level >= 0 && s > 1 && pointGlow[p - 1] !== level) {
+          const dx = pointX[p] - x;
+          const dy = pointY[p] - y;
+          const k = Math.min(0.5, JOINT_GAP / (Math.hypot(dx, dy) || 1));
+          x += dx * k;
+          y += dy * k;
+        }
+        out.segment(x, y, pointX[p], pointY[p]);
+      }
     }
   };
 
@@ -163,7 +219,8 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
       const opacity = lerp(la.opacity ?? 1, lb.opacity ?? 1, scene.blend);
       threadOpacity[i] = opacity;
       if (opacity < 0.004) continue; // a hidden lane draws nothing
-      const bucket = Math.round(tone * TONE_BUCKETS) * 16 + Math.round(opacity * 8);
+      const detail = Math.min(MAX_DETAIL, (scene.blend < 0.5 ? la : lb).detail ?? 1);
+      const bucket = (Math.round(tone * TONE_BUCKETS) * 16 + Math.round(opacity * 8)) * 4 + detail;
       let list = batches.get(bucket);
       if (!list) {
         list = [];
@@ -175,16 +232,31 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     // Batched by (tone, opacity): overlaps inside a batch do not accumulate, batches add up.
     batches.forEach((list, bucket) => {
       if (list.length === 0) return;
-      const tone = Math.floor(bucket / 16) / TONE_BUCKETS;
-      const opacity = (bucket % 16) / 8;
-      out.begin({
-        color: toneRgb(tone),
-        core: 0.6 * intensity * opacity,
-        coreWidth: 1.1,
-        halo: 0.09 * intensity * opacity,
-        haloWidth: 5,
+      const detail = bucket % 4;
+      const look = Math.floor(bucket / 4);
+      const tone = Math.floor(look / 16) / TONE_BUCKETS;
+      const opacity = (look % 16) / 8;
+      let strokes = 0;
+      for (const i of list) {
+        for (let d = 0; d < detail; d += 1) {
+          trace(skA, skB, scene.blend, i, (d + 0.5) / detail - 0.5, strokes * NODES);
+          strokes += 1;
+        }
+      }
+      let used = 0;
+      for (let p = 0; p < strokes * NODES; p += 1) used |= 1 << pointGlow[p];
+      GLOW_LEVELS.forEach((glow, level) => {
+        if ((used & (1 << level)) === 0) return;
+        const gain = (level === PLAIN_GLOW ? 1 : glow) * intensity * opacity;
+        out.begin({
+          color: toneRgb(tone),
+          core: Math.min(1, 0.6 * gain),
+          coreWidth: 1.1,
+          halo: 0.09 * gain,
+          haloWidth: 5,
+        });
+        ink(out, strokes, level);
       });
-      for (const i of list) inkThread(out, skA, skB, scene.blend, i);
     });
 
     if (simAwake) drawPlucked(out, intensity, scene.blend);
@@ -207,7 +279,8 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
         halo: 0,
         haloWidth: 0,
       });
-      inkThread(out, sa, sb, blend, i);
+      trace(sa, sb, blend, i, 0, 0);
+      ink(out, 1, -1);
     }
   };
 
