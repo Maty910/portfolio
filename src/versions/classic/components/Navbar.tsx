@@ -239,14 +239,13 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
 
                 {/* Contenido del Menu */}
                 <div
-                  className="relative h-full flex flex-col px-8 pt-8 pb-10 opacity-0 animate-[fadeIn_0.3s_ease-out_0.2s_forwards]"
+                  className="relative h-full flex flex-col px-8 pt-8 opacity-0 animate-[fadeIn_0.3s_ease-out_0.2s_forwards]"
                   style={{
                     paddingTop: "calc(32px + env(safe-area-inset-top, 0px))",
-                    paddingBottom: "calc(40px + env(safe-area-inset-bottom, 0px))",
                   }}
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between mb-12">
+                  <div className="shrink-0 flex items-center justify-between mb-12 [@media(max-height:740px)]:mb-6">
                     <div className="flex flex-col opacity-0 animate-[slideInLeft_0.5s_ease-out_0.1s_forwards]">
                       <h2 className="text-2xl font-bold font-heading text-text-primary">
                         {profile.name}
@@ -257,94 +256,102 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
                     </div>
                   </div>
 
-                  {/* Navigation Items - Consistent Typography */}
-                  <nav className="flex-1 flex flex-col justify-center gap-4">
-                    {nav.map(({ id, label, Icon }, index) => {
-                      const isActive = activeSection === id;
-                      const delay = index * 50 + 200;
+                  {/* Scrolls on short screens; the header stays put under the close button. */}
+                  <div
+                    className="flex-1 min-h-0 -mx-8 px-8 flex flex-col overflow-y-auto overscroll-contain"
+                    style={{ paddingBottom: "calc(40px + env(safe-area-inset-bottom, 0px))" }}
+                  >
+                    {/* Navigation Items - Consistent Typography */}
+                    <nav className="grow shrink-0 flex flex-col justify-center gap-4 [@media(max-height:740px)]:gap-1">
+                      {nav.map(({ id, label, Icon }, index) => {
+                        const isActive = activeSection === id;
+                        const delay = index * 50 + 200;
 
-                      return (
-                        <button
-                          key={id}
-                          data-autofocus={index === 0 ? true : undefined}
-                          onClick={() => {
-                            scrollToSection(id as Section);
-                            setMobileMenuOpen(false);
-                          }}
-                          className={`group flex items-center gap-5 text-left p-2 rounded-xl transition-all duration-300 opacity-0 animate-[slideInBottom_0.5s_ease-out_forwards] ${
-                            isActive ? "" : "hover:translate-x-2"
-                          }`}
-                          style={{
-                            animationDelay: `${delay}ms`,
-                          }}
-                        >
-                          <div
-                            className={`p-3 rounded-2xl transition-all duration-300 ${
-                              isActive
-                                ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110"
-                                : "bg-text-primary/5 text-text-secondary group-hover:bg-text-primary/10 group-hover:text-text-primary"
+                        return (
+                          <button
+                            key={id}
+                            data-autofocus={index === 0 ? true : undefined}
+                            onClick={() => {
+                              scrollToSection(id as Section);
+                              setMobileMenuOpen(false);
+                            }}
+                            className={`group flex items-center gap-5 text-left p-2 [@media(max-height:740px)]:p-1 rounded-xl transition-all duration-300 opacity-0 animate-[slideInBottom_0.5s_ease-out_forwards] ${
+                              isActive ? "" : "hover:translate-x-2"
                             }`}
+                            style={{
+                              animationDelay: `${delay}ms`,
+                            }}
                           >
-                            <Icon size={22} strokeWidth={2} />
-                          </div>
-                          <span
-                            className={`text-3xl font-bold font-heading tracking-tight transition-colors ${
-                              isActive
-                                ? "text-text-primary"
-                                : "text-text-secondary group-hover:text-text-primary"
-                            }`}
-                          >
-                            {label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </nav>
-
-                  {/* Bottom Actions - Consistent Cards */}
-                  <div className="grid grid-cols-2 gap-3 animate-in slide-in-from-bottom-8 fade-in duration-500 delay-200">
-                    {/* CV Button */}
-                    <a
-                      href={cvHref}
-                      download={cvFileName}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="col-span-2 group btn-shiny relative flex items-center justify-center rounded-xl overflow-hidden gradient-primary font-bold shadow-[0_4px_14px_rgba(99,83,242,0.3)] transition-all duration-300 ease-out hover:shadow-[0_6px_20px_rgba(99,83,242,0.5)] hover:scale-[1.02] active:scale-95 no-underline h-11 px-4 gap-3"
-                      style={{ color: "var(--color-on-primary)" }}
-                      title={t("header.downloadCv")}
-                    >
-                      <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
-                      <FiDownload className="text-xl shrink-0 relative z-20" />
-                      <span className="text-sm whitespace-nowrap overflow-hidden transition-all duration-300 relative z-20">
-                        {t("header.downloadCv")}
-                      </span>
-                    </a>
-
-                    {/* Theme Toggle */}
-                    <button
-                      onClick={(e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        setTheme(
-                          isDark ? "light" : "dark",
-                          rect.left + rect.width / 2,
-                          rect.top + rect.height / 2
+                            <div
+                              className={`p-3 [@media(max-height:740px)]:p-2.5 rounded-2xl transition-all duration-300 ${
+                                isActive
+                                  ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110"
+                                  : "bg-text-primary/5 text-text-secondary group-hover:bg-text-primary/10 group-hover:text-text-primary"
+                              }`}
+                            >
+                              <Icon size={22} strokeWidth={2} />
+                            </div>
+                            <span
+                              className={`text-3xl font-bold font-heading tracking-tight transition-colors ${
+                                isActive
+                                  ? "text-text-primary"
+                                  : "text-text-secondary group-hover:text-text-primary"
+                              }`}
+                            >
+                              {label}
+                            </span>
+                          </button>
                         );
-                      }}
-                      className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
-                    >
-                      <AnimatedThemeIcon isDark={isDark} size={20} />
-                      <span className="text-xs font-bold text-text-primary">
-                        {isDark ? "Dark" : "Light"}
-                      </span>
-                    </button>
+                      })}
+                    </nav>
 
-                    {/* Language Toggle */}
-                    <button
-                      onClick={toggleLanguage}
-                      className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
-                    >
-                      <AnimatedLangIcon lang={lang} size={20} />
-                      <span className="text-xs font-bold text-text-primary uppercase">{lang}</span>
-                    </button>
+                    {/* Bottom Actions - Consistent Cards */}
+                    <div className="shrink-0 grid grid-cols-2 gap-3 animate-in slide-in-from-bottom-8 fade-in duration-500 delay-200">
+                      {/* CV Button */}
+                      <a
+                        href={cvHref}
+                        download={cvFileName}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="col-span-2 group btn-shiny relative flex items-center justify-center rounded-xl overflow-hidden gradient-primary font-bold shadow-[0_4px_14px_rgba(99,83,242,0.3)] transition-all duration-300 ease-out hover:shadow-[0_6px_20px_rgba(99,83,242,0.5)] hover:scale-[1.02] active:scale-95 no-underline h-11 px-4 gap-3"
+                        style={{ color: "var(--color-on-primary)" }}
+                        title={t("header.downloadCv")}
+                      >
+                        <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
+                        <FiDownload className="text-xl shrink-0 relative z-20" />
+                        <span className="text-sm whitespace-nowrap overflow-hidden transition-all duration-300 relative z-20">
+                          {t("header.downloadCv")}
+                        </span>
+                      </a>
+
+                      {/* Theme Toggle */}
+                      <button
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setTheme(
+                            isDark ? "light" : "dark",
+                            rect.left + rect.width / 2,
+                            rect.top + rect.height / 2
+                          );
+                        }}
+                        className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
+                      >
+                        <AnimatedThemeIcon isDark={isDark} size={20} />
+                        <span className="text-xs font-bold text-text-primary">
+                          {isDark ? "Dark" : "Light"}
+                        </span>
+                      </button>
+
+                      {/* Language Toggle */}
+                      <button
+                        onClick={toggleLanguage}
+                        className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
+                      >
+                        <AnimatedLangIcon lang={lang} size={20} />
+                        <span className="text-xs font-bold text-text-primary uppercase">
+                          {lang}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
