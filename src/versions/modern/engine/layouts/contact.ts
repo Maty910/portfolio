@@ -1,8 +1,11 @@
 import { clamp, lerp, smoothstep } from "../math";
 import {
   buildLane,
+  evalLane,
+  makeLanePoint,
   NO_HIGHLIGHT,
   POINTS,
+  TONES,
   type Lane,
   type Skeleton,
   type ThreadLayout,
@@ -167,7 +170,6 @@ function knotLane(vp: Viewport, a: KnotAnchor, shape: KnotShape): Lane {
 
 function lerpLane(a: Lane, b: Lane, k: number): Lane {
   if (k <= 0) return a;
-  if (k >= 1) return b;
   return {
     slotStart: a.slotStart,
     slotEnd: a.slotEnd,
@@ -186,6 +188,32 @@ export interface ContactLayouts {
   readonly contactStatic: ThreadLayout;
   readonly finale: ThreadLayout;
 }
+
+/**
+ * The strands of `lane` that own slots [start, end), as a lane of their own: threads keep exactly
+ * the positions they had in the whole cable, so it can be split without anything moving.
+ */
+function sliceLane(lane: Lane, start: number, end: number): Lane {
+  const point = makeLanePoint();
+  const shift = start + end - 1;
+  return {
+    slotStart: start,
+    slotEnd: end,
+    knots: lane.knots.map((k, i) => {
+      evalLane(lane, i / (POINTS - 1), point);
+      const len = Math.hypot(point.tx, point.ty) || 1;
+      return {
+        x: k.x - (point.ty / len) * shift * k.hw,
+        y: k.y + (point.tx / len) * shift * k.hw,
+        hw: k.hw * (end - start),
+        glow: k.glow,
+      };
+    }),
+  };
+}
+
+/** The default violet-to-indigo mix, on average: where a lane's tone starts blending from. */
+const MIXED_TONE = TONES.indigo / 2;
 
 /** Builds both layouts over an input source (a function, so the layouts always read live values). */
 export function createContactLayouts(source: () => KnotInputs): ContactLayouts {
@@ -225,7 +253,16 @@ export function createContactLayouts(source: () => KnotInputs): ContactLayouts {
     const knot = knotLane(vp, a, { tie: 1, conv: 1 - loosen * 0.4, tension: 0, loosen });
     const hero = heroLayout(0, vp);
     return {
-      lanes: [lerpLane(knot, hero.lanes[0], settle)],
+      // The single cable parts into the hero's arms and winds back into the vortex.
+      lanes: hero.lanes.map((arm): Lane => {
+        const strand = sliceLane(knot, arm.slotStart, arm.slotEnd);
+        if (settle <= 0) return strand;
+        return {
+          ...lerpLane(strand, arm, settle),
+          tone: lerp(MIXED_TONE, arm.tone ?? MIXED_TONE, settle),
+          detail: settle > 0.5 ? arm.detail : undefined,
+        };
+      }),
       fx: {
         intensity: lerp(0.62, 0.78, settle),
         front: 1,
