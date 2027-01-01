@@ -11,12 +11,15 @@ import {
   type ThreadPoint,
 } from "./threads/skeleton";
 import { StringField, type Finger, type FingerGeometry } from "./threads/spring";
+import { ThreadRaster, type Rgb } from "./threadRaster";
 
 /**
  * No-WebGL2 fallback: the same layouts drawn with Canvas 2D. Deliberately cheap:
  * - redraws only when the scene actually changed, and at most ~30 times per second;
- * - no per-thread filters: the glow is a second, wider, low-alpha stroke;
- * - fewer threads on small / low-core devices, and a DPR capped at 1.25.
+ * - no per-thread filters: the glow is a wider, low-alpha stroke under the thread;
+ * - threads are written straight into a pixel buffer (see threadRaster.ts): `ctx.stroke()` is
+ *   several times slower for vertical threads when there is no GPU;
+ * - fewer threads on small / low-core devices, and a DPR capped at 1.
  * There is no per-frame DOM work at all: one opaque canvas, drawn imperatively.
  *
  * Pluck: the same wave-equation strings as the WebGL path (threads/spring.ts), one string per
@@ -35,7 +38,22 @@ const NODES = STEPS + 1;
 const SIM_SLEEP_ENERGY = 4;
 /** Tone is quantised to this many steps so threads can share strokes. */
 const TONE_BUCKETS = 24;
+/** Cream: a string under tension reads as heat. */
+const PLUCK_RGB: Rgb = [252, 249, 232];
 const BG = "oklch(0.13 0.02 290)";
+
+/** The page background as the browser itself converts it, so canvas and page match exactly. */
+function backgroundRgb(): Rgb {
+  const probe = document.createElement("canvas");
+  probe.width = 1;
+  probe.height = 1;
+  const ctx = probe.getContext("2d", { alpha: false, willReadFrequently: true });
+  if (!ctx) return [7, 6, 13];
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
 
 export function threadsForDevice(mobile: boolean, cores: number): number {
   if (mobile || cores <= 4) return 16;
@@ -74,6 +92,9 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
   let w = 0;
   let h = 0;
   let dpr = 0;
+  const background = backgroundRgb();
+  let raster: ThreadRaster | null = null;
+  let image: ImageData | null = null;
   const batches = new Map<number, number[]>();
   const threadOpacity = new Float32Array(count);
   let sa: Skeleton | null = null;
@@ -89,11 +110,35 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     dpr = nextDpr;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    raster = new ThreadRaster(canvas.width, canvas.height, dpr, background);
+    image = new ImageData(raster.pixels, raster.width, raster.height);
     key = "";
   };
 
+  /** Inks thread `i` of the current scene into the open raster group. */
+  const inkThread = (out: ThreadRaster, a: Skeleton, b: Skeleton, blend: number, i: number) => {
+    const slot = (i + 0.5) / count;
+    let px = 0;
+    let py = 0;
+    for (let s = 0; s <= STEPS; s += 1) {
+      const u = s / STEPS;
+      evalThread(a, slot, u, pa);
+      if (blend > 0) {
+        evalThread(b, slot, u, pb);
+        const m = morphAmount(blend, u, jitter[i]);
+        pa.x = lerp(pa.x, pb.x, m);
+        pa.y = lerp(pa.y, pb.y, m);
+      }
+      if (simAwake) pa.y += sim.y[i * NODES + s] * pluckAmount;
+      if (s > 0) out.segment(px, py, pa.x, pa.y);
+      px = pa.x;
+      py = pa.y;
+    }
+  };
+
   const draw = (f: FrameInfo): void => {
+    if (!raster || !image || raster.width === 0 || raster.height === 0) return;
+    const out = raster;
     const { scene, sections, viewport } = f;
     const a = sections[scene.from];
     const b = sections[scene.to];
@@ -103,12 +148,7 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     sb = skB;
     const intensity = lerp(skA.fx.intensity, skB.fx.intensity, scene.blend);
 
-    ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
+    out.clear();
 
     // Per-thread look: lane tone / opacity (blended like the GL path), default = violet/indigo.
     batches.forEach((list) => {
@@ -132,43 +172,27 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
       list.push(i);
     }
 
-    // Batched by (tone, opacity): the default field is two groups x (halo + core) = 4 strokes.
+    // Batched by (tone, opacity): overlaps inside a batch do not accumulate, batches add up.
     batches.forEach((list, bucket) => {
       if (list.length === 0) return;
       const tone = Math.floor(bucket / 16) / TONE_BUCKETS;
       const opacity = (bucket % 16) / 8;
-      const [r, g, bl] = toneRgb(tone);
-      const hue = `${Math.round(r)}, ${Math.round(g)}, ${Math.round(bl)}`;
-      ctx.beginPath();
-      for (const i of list) {
-        const slot = (i + 0.5) / count;
-        for (let s = 0; s <= STEPS; s += 1) {
-          const u = s / STEPS;
-          evalThread(skA, slot, u, pa);
-          if (scene.blend > 0) {
-            evalThread(skB, slot, u, pb);
-            const m = morphAmount(scene.blend, u, jitter[i]);
-            pa.x = lerp(pa.x, pb.x, m);
-            pa.y = lerp(pa.y, pb.y, m);
-          }
-          if (simAwake) pa.y += sim.y[i * NODES + s] * pluckAmount;
-          if (s === 0) ctx.moveTo(pa.x, pa.y);
-          else ctx.lineTo(pa.x, pa.y);
-        }
-      }
-      ctx.strokeStyle = `rgba(${hue}, ${0.09 * intensity * opacity})`;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(${hue}, ${0.6 * intensity * opacity})`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
+      out.begin({
+        color: toneRgb(tone),
+        core: 0.6 * intensity * opacity,
+        coreWidth: 1.1,
+        halo: 0.09 * intensity * opacity,
+        haloWidth: 5,
+      });
+      for (const i of list) inkThread(out, skA, skB, scene.blend, i);
     });
 
-    if (simAwake) drawPlucked(intensity, scene.blend);
+    if (simAwake) drawPlucked(out, intensity, scene.blend);
+    ctx.putImageData(image, 0, 0);
   };
 
   /** Re-strokes the strings that are ringing in cream: tension reads as heat, like the GL path. */
-  const drawPlucked = (intensity: number, blend: number): void => {
+  const drawPlucked = (out: ThreadRaster, intensity: number, blend: number): void => {
     if (!sa || !sb) return;
     for (let i = 0; i < count; i += 1) {
       if (threadOpacity[i] < 0.004) continue;
@@ -176,24 +200,14 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
       const row = i * NODES;
       for (let s = 0; s < NODES; s += 1) peak = Math.max(peak, Math.abs(sim.y[row + s]));
       if (peak < 2) continue;
-      const slot = (i + 0.5) / count;
-      ctx.beginPath();
-      for (let s = 0; s <= STEPS; s += 1) {
-        const u = s / STEPS;
-        evalThread(sa, slot, u, pa);
-        if (blend > 0) {
-          evalThread(sb, slot, u, pb);
-          const m = morphAmount(blend, u, jitter[i]);
-          pa.x = lerp(pa.x, pb.x, m);
-          pa.y = lerp(pa.y, pb.y, m);
-        }
-        pa.y += sim.y[row + s] * pluckAmount;
-        if (s === 0) ctx.moveTo(pa.x, pa.y);
-        else ctx.lineTo(pa.x, pa.y);
-      }
-      ctx.strokeStyle = `rgba(252, 249, 232, ${Math.min(0.85, peak * 0.02) * intensity * threadOpacity[i]})`;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      out.begin({
+        color: PLUCK_RGB,
+        core: Math.min(0.85, peak * 0.02) * intensity * threadOpacity[i],
+        coreWidth: 1.2,
+        halo: 0,
+        haloWidth: 0,
+      });
+      inkThread(out, sa, sb, blend, i);
     }
   };
 
