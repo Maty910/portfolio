@@ -5,7 +5,7 @@
 **One idea: threads.** Threads of execution (one orchestrator, five parallel implementers, one
 reviewer), threads you weave, strings you pluck. The site is a single continuous living field of
 luminous threads (WebGL2) behind real HTML. Scrolling does not change _sections_, it changes the
-_configuration of the same threads_: a loose pluckable field (hero) → one thread that forks into five
+_configuration of the same threads_: a vortex of pluckable strings (hero) → one thread that forks into five
 cables, crosses a claims band, converges through a review gate and merges into one (How I work) → … The
 page reads as one organism. It is the author's real workflow (Odin → Thor ×5 → Heimdall → merge → Saga;
 Hemogram claims) made visible, and this very site is the case study.
@@ -64,7 +64,12 @@ nearest section configuration and labels follow the scroll position.
 All sections register a layout via the contract in `engine/README.md`. Same field, new configuration.
 HTML is always the real content (SEO, a11y); the threads are decorative (`aria-hidden`).
 
-- **Hero** (done): loose parallel field, one lane owning every thread; pluckable; name woven in the intro.
+- **Hero** (done): **the vortex**. Eight lanes (arms) spiral in from beyond the screen into one hollow
+  eye, up and to the right of the name (top third on phones): every thread of execution converging on
+  one knot. The ribbons twist (half-width breathes), pulses fall into the eye, glow drops to ~25 % where
+  an arm runs behind the text (`heroShade`), and scrolling turns and unwinds it into How I work.
+  Pluckable; the name is woven in the intro by the arms that pass behind it. No full-width parallel
+  lines. The Canvas 2D fallback draws three strokes per thread and honours the shade (`Lane.detail`).
 - **How I work** (done, polished): pinned, scrubbed. Trunk (Odin) → fork into 5 lanes (`p27/*`) with labels → Hemogram
   claims band crossing the lanes → gate (Heimdall, ember) → merge `feat/portfolio-2027` → Saga. Every label has a reserved slot
   (nav → title → lane label → lanes → Hemogram label; Heimdall / Saga stacked in the column right of the
