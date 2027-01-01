@@ -74,11 +74,11 @@ jobs:
           name: dist
           path: dist/
 
-      # lighthouserc.js starts `pnpm preview` (serves the downloaded dist/ with the SPA fallback)
+      # lighthouserc.cjs starts `pnpm preview` (serves the downloaded dist/ with the SPA fallback)
       # and audits both versions: / (2027) and /v/2026.
       - name: Run Lighthouse CI
         uses: treosh/lighthouse-ci-action@v11
         with:
-          configPath: ./lighthouserc.js
+          configPath: ./lighthouserc.cjs
           uploadArtifacts: true
           temporaryPublicStorage: true
