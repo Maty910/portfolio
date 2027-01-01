@@ -55,5 +55,6 @@ export function blendHighlight(a: Highlight, b: Highlight, m: number): Highlight
   const x = total > 1e-4 ? (a.x * wa + b.x * wb) / total : b.x;
   const hw = total > 1e-4 ? (a.hw * wa + b.hw * wb) / total : b.hw;
   const hue = total > 1e-4 ? (a.hue * wa + b.hue * wb) / total : b.hue;
-  return { x, hw, strength: lerp(a.strength, b.strength, m), hue };
+  const axis = wa > wb ? a.axis : b.axis;
+  return { x, hw, axis, strength: lerp(a.strength, b.strength, m), hue };
 }
