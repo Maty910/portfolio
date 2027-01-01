@@ -27,12 +27,17 @@ export function VersionSwitch({ version, onSwitch, labels }: VersionSwitchProps)
   const label = target === "2026" ? text.toClassic : text.toModern;
   const compute = useCallback(() => buildVersionUrl(target, window.location), [target]);
   const [href, setHref] = useState(compute);
+  // A new target (the version switched) recomputes during render, not in a cascading effect.
+  const [hrefFor, setHrefFor] = useState(() => compute);
+  if (hrefFor !== compute) {
+    setHrefFor(() => compute);
+    setHref(compute());
+  }
   // The URL changes without re-rendering this component (pushState from ?project=, hash links),
   // so refresh right before the browser can read the href (hover, focus, touch, context menu).
   const refresh = useCallback(() => setHref(compute()), [compute]);
 
   useEffect(() => {
-    refresh();
     window.addEventListener("popstate", refresh);
     window.addEventListener("hashchange", refresh);
     return () => {
