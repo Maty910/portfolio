@@ -182,7 +182,206 @@ export const howU = (g: HowGeometry, x: number): number => (x - g.x0) / (g.x1 - 
 /** t at which the front reaches `u`; used to reveal HTML labels exactly when the thread lights up. */
 export const howTAt = (u: number): number => clamp(u * 0.96);
 
+/** Portrait phones: the pipeline flows top to bottom instead of left to right. */
+export const howIsVertical = (vp: Viewport): boolean => isCompact(vp) && vp.h >= vp.w;
+
+/** Length reserved for a lane name written along its lane ("classic-content"). */
+export const V_LABEL_LEN = 118;
+/** Height of the Hemogram chip sitting on the claims band. */
+export const V_CHIP_H = 22;
+/** Room at the bottom for the floating version pill. */
+export const V_PILL_RESERVE = 56;
+
+/** Vertical phone pipeline. All values are viewport px. */
+export interface HowVertical {
+  readonly titleSize: number;
+  /** Bottom edge of the title block. */
+  readonly titleBottom: number;
+  /** The lead paragraph only shows on tall phones. */
+  readonly lead: boolean;
+  /** Bottom edge of title + lead: the diagram starts below it. */
+  readonly headBottom: number;
+  readonly captionTop: number;
+  readonly captionH: number;
+  readonly cx: number;
+  /** Distance between neighbouring lanes. */
+  readonly gap: number;
+  readonly hwLane: number;
+  readonly hwCable: number;
+  /** Stations down the pipeline: trunk, fork, claims band, convergence, gate, end. */
+  readonly y0: number;
+  readonly forkA: number;
+  readonly forkB: number;
+  readonly claimsY: number;
+  readonly mergeA: number;
+  readonly gateY: number;
+  readonly y1: number;
+}
+
+export function howVertical(vp: Viewport): HowVertical {
+  const { w, h } = vp;
+  const tall = h >= 700;
+  // Short phones set the title on one line; tall ones keep the big two-line setting.
+  const titleSize = tall ? howTitleSize(w, h) : Math.min(32, (w - 40) / 9.2);
+  const titleBottom = HOW_NAV_H + 24 + titleSize * 0.92 * (tall ? 2 : 1);
+  const lead = h >= 760;
+  const headBottom = titleBottom + (lead ? 72 : 0);
+  const captionH = tall ? 100 : 80;
+  const captionTop = h - V_PILL_RESERVE - captionH;
+
+  // Minimum length of each stretch; whatever is left over is shared out between them.
+  const room = captionTop - 8 - (headBottom + 8) - 290;
+  const extra = Math.max(0, room);
+  const y0 = headBottom + 8;
+  const forkA = y0 + 16 + extra * 0.1;
+  const forkB = forkA + 44 + extra * 0.25;
+  const claimsY = forkB + 2 + V_LABEL_LEN + V_CHIP_H / 2 + 3 + extra * 0.2;
+  const mergeA = claimsY + 16 + extra * 0.05;
+  const gateY = mergeA + 40 + extra * 0.2;
+  const y1 = gateY + 40 + extra * 0.2;
+
+  return {
+    titleSize,
+    titleBottom,
+    lead,
+    headBottom,
+    captionTop,
+    captionH,
+    cx: w / 2,
+    gap: Math.min((w - 64) / (LANE_COUNT - 1), 96),
+    hwLane: 6,
+    hwCable: 5,
+    y0,
+    forkA,
+    forkB,
+    claimsY,
+    mergeA,
+    gateY,
+    y1,
+  };
+}
+
+/**
+ * Where each station sits along the pipeline (u), chosen so the lit front reaches the claims band
+ * and the gate during their beats, whatever the pixel spacing.
+ */
+const vStations = (g: HowVertical): ReadonlyArray<readonly [number, number]> => [
+  [0, g.y0],
+  [0.1, g.forkA],
+  [0.27, g.forkB],
+  [0.47, g.claimsY],
+  [0.57, g.mergeA],
+  [0.72, g.gateY],
+  [1, g.y1],
+];
+
+function interpolate(
+  points: ReadonlyArray<readonly [number, number]>,
+  value: number,
+  from: 0 | 1
+): number {
+  const to = from === 0 ? 1 : 0;
+  let i = 1;
+  while (i < points.length - 1 && value > points[i][from]) i += 1;
+  const a = points[i - 1];
+  const b = points[i];
+  return lerp(a[to], b[to], clamp((value - a[from]) / (b[from] - a[from])));
+}
+
+/** y of the pipeline at u, and its inverse. */
+export const howVerticalY = (g: HowVertical, u: number): number => interpolate(vStations(g), u, 0);
+export const howVerticalU = (g: HowVertical, y: number): number => interpolate(vStations(g), y, 1);
+
+function verticalLayout(t: number, vp: Viewport): Skeleton {
+  const g = howVertical(vp);
+  const forkOpen = smoothstep(HOW_BEATS.fork[0], HOW_BEATS.fork[1], t);
+  const converge = smoothstep(HOW_BEATS.converge[0], HOW_BEATS.converge[1], t);
+  const stations = vStations(g);
+
+  const lanes = slotRanges(LANE_COUNT).map(([a, b], k) =>
+    buildLane(a, b, (u) => {
+      const y = interpolate(stations, u, 0);
+      const spread = smoothstep(g.forkA, g.forkB, y) * forkOpen;
+      const toGate = smoothstep(g.mergeA, g.gateY, y) * converge;
+      const offset = (k - (LANE_COUNT - 1) / 2) * g.gap * spread * (1 - toGate);
+      const pinch = Math.exp(-(((y - g.gateY) / 14) ** 2)) * converge;
+      const afterGate = smoothstep(g.gateY, g.gateY + 24, y) * converge;
+      const body = lerp(g.hwLane * 0.75, g.hwLane, spread);
+      const hw = lerp(body, g.hwCable, toGate) * (1 - pinch * 0.55);
+      const glow = 1 + afterGate * 0.35 + pinch * 0.6;
+      return { x: g.cx + offset, y, hw, glow };
+    })
+  );
+
+  const claims = smoothstep(HOW_BEATS.claims[0], HOW_BEATS.claims[1], t);
+  const gate = smoothstep(HOW_BEATS.gate[0], HOW_BEATS.gate[1], t);
+
+  return {
+    lanes,
+    fx: {
+      intensity: 0.92,
+      front: howFront(t),
+      pulses: lerp(0.2, 1, smoothstep(0.1, 0.4, t)),
+      braid: 0.5,
+      // Strings only displace vertically, which is along these threads: nothing to pluck.
+      pluck: 0,
+    },
+    highlights: [
+      claims > 0 ? { x: g.claimsY, axis: "y", hw: 9, strength: claims, hue: 0 } : NO_HIGHLIGHT,
+      gate > 0 ? { x: g.gateY, axis: "y", hw: 12, strength: gate, hue: 1 } : NO_HIGHLIGHT,
+    ],
+  };
+}
+
+interface Anchor {
+  readonly x: number;
+  readonly y: number;
+  readonly t: number;
+}
+
+export interface HowVerticalAnchors {
+  readonly g: HowVertical;
+  /** Left edge / top of each lane name, written downwards beside its lane. */
+  readonly lanes: readonly Anchor[];
+  /** Right of the trunk, vertically centred. */
+  readonly odin: Anchor;
+  /** Centre of the Hemogram chip, and the ends of its hairline. */
+  readonly claims: Anchor & { readonly left: number; readonly right: number };
+  /** Right of the gate, vertically centred. */
+  readonly heimdall: Anchor;
+  /** Right edge / top of the branch name, left of the merged cable. */
+  readonly merge: Anchor;
+  /** Right of the end of the cable, vertically centred. */
+  readonly saga: Anchor;
+}
+
+export function howVerticalAnchors(vp: Viewport): HowVerticalAnchors {
+  const g = howVertical(vp);
+  const at = (y: number): number => howTAt(howVerticalU(g, y));
+  const laneX = (k: number): number => g.cx + (k - (LANE_COUNT - 1) / 2) * g.gap;
+  return {
+    g,
+    lanes: Array.from({ length: LANE_COUNT }, (_, k) => ({
+      x: laneX(k) - g.hwLane - 18,
+      y: g.forkB + 2,
+      t: at(g.forkB) + 0.01,
+    })),
+    odin: { x: g.cx + 14, y: g.y0 + 8, t: 0 },
+    claims: {
+      x: g.cx,
+      y: g.claimsY,
+      t: HOW_BEATS.claims[0] + 0.02,
+      left: Math.max(12, laneX(0) - 20),
+      right: Math.min(vp.w - 12, laneX(LANE_COUNT - 1) + 20),
+    },
+    heimdall: { x: g.cx + 42, y: g.gateY, t: at(g.gateY) },
+    merge: { x: g.cx - 14, y: g.gateY + 12, t: at(g.gateY + 16) },
+    saga: { x: g.cx + 14, y: g.y1 - 8, t: at(g.y1 - 8) - 0.03 },
+  };
+}
+
 export const howIWorkLayout: ThreadLayout = (t: number, vp: Viewport): Skeleton => {
+  if (howIsVertical(vp)) return verticalLayout(t, vp);
   const g = howGeometry(vp);
   const forkOpen = smoothstep(HOW_BEATS.fork[0], HOW_BEATS.fork[1], t);
   const converge = smoothstep(HOW_BEATS.converge[0], HOW_BEATS.converge[1], t);
