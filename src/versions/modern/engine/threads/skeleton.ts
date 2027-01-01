@@ -79,9 +79,12 @@ export interface Fx {
   readonly pluck: number;
 }
 
-/** A vertical band that brightens/tints threads passing through it (claims band, review gate). */
+/** A band that brightens/tints threads passing through it (claims band, review gate). */
 export interface Highlight {
+  /** Centre of the band along `axis`, viewport px. */
   readonly x: number;
+  /** "x" (default): a vertical band at `x`. "y": a horizontal band at height `x`. */
+  readonly axis?: "x" | "y";
   readonly hw: number;
   readonly strength: number;
   /** 0 = lit cream, 1 = ember. */
