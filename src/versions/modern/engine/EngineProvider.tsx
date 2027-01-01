@@ -19,6 +19,9 @@ export function EngineProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const created = createEngineCore({ reducedMotion });
+    // The core is an external system (window listeners, a rAF loop): the effect must own its life,
+    // so StrictMode's remount and a reduced-motion change each get a fresh one, published here.
+    // oxlint-disable-next-line react/set-state-in-effect
     setCore(created);
     return () => {
       created.destroy();
