@@ -74,12 +74,56 @@ html[data-hilos][data-pill="away"] a[data-version-switch]:not(:focus-visible) {
 }
 
 /* Short viewports: the pill shrinks and tucks closer to the corner so it never sits on the hero's
-   last line (availability / CTAs). */
+   last line (availability / CTAs). It looks 36px tall but its hit area stays over 44px. */
 @media (max-height: 680px) {
   html[data-hilos] a[data-version-switch] {
     min-height: 36px;
     bottom: max(10px, env(safe-area-inset-bottom));
     padding: 0 14px 0 12px;
+  }
+  html[data-hilos] a[data-version-switch]::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
+/* Tiny or short screens have no free corner: the pill moves up into the nav's empty middle. */
+@media (max-height: 600px) and (max-width: 899px), (max-width: 340px) {
+  html[data-hilos] a[data-version-switch] {
+    top: max(18px, env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+  html[data-hilos][data-pill="away"] a[data-version-switch]:not(:focus-visible) {
+    transform: translateY(calc(-100% - 28px));
+  }
+}
+
+/* Too narrow for the label next to the nav buttons: the bead and the year (the link keeps its
+   full accessible name). */
+@media (max-width: 340px) {
+  html[data-hilos] a[data-version-switch] {
+    left: calc(50% - 24px);
+    gap: 6px;
+    min-height: 44px;
+    font-size: 0;
+  }
+  html[data-hilos] a[data-version-switch]::after {
+    content: "2026" / "";
+    position: static;
+    font-size: 10.5px;
+  }
+}
+
+/* The menu is a full-height sheet: hold the page still behind it and put the pill away. */
+@media (max-width: 899px) {
+  html[data-hilos]:has(#hilos-index:not([hidden])) {
+    overflow: hidden;
+  }
+  html[data-hilos]:has(#hilos-index:not([hidden])) a[data-version-switch] {
+    visibility: hidden;
   }
 }
 
