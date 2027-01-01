@@ -71,4 +71,14 @@ describe("dimPage", () => {
     expect(page.style.transition).toBe("transform 1s");
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("flushes an element that left the root while it was dimmed", () => {
+    const { root, page, stage, layer } = setup();
+    const restore = dimPage(root, layer, [stage], 200);
+    page.replaceWith(document.createElement("footer"));
+    restore();
+    flushFadeBack(root);
+    expect(page.style.transition).toBe("transform 1s");
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
