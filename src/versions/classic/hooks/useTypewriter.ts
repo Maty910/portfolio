@@ -6,67 +6,55 @@
  * @returns Current text being displayed
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useReducer } from "react";
+
+type Phase = "typing" | "paused" | "deleting";
+
+interface TypewriterState {
+  readonly index: number;
+  readonly sub: number;
+  readonly phase: Phase;
+}
+
+const START: TypewriterState = { index: 0, sub: 0, phase: "typing" };
+
+/**
+ * One step of the machine. Every step is taken from a timeout, never synchronously inside the
+ * effect: reaching the end of a word pauses, the pause turns into deleting, and an empty word moves
+ * on to the next one, all in the same step that got there.
+ */
+export function typewriterStep(state: TypewriterState, words: readonly string[]): TypewriterState {
+  const word = words[state.index % words.length] ?? "";
+  if (state.phase === "paused") return { ...state, phase: "deleting" };
+  if (state.phase === "deleting") {
+    const sub = Math.max(state.sub - 1, 0);
+    return sub === 0
+      ? { index: (state.index + 1) % words.length, sub: 0, phase: "typing" }
+      : { ...state, sub };
+  }
+  const sub = Math.min(state.sub + 1, word.length);
+  return { ...state, sub, phase: sub === word.length ? "paused" : "typing" };
+}
 
 export const useTypewriter = (words: readonly string[], speed = 50, pause = 2000): string => {
-  const [index, setIndex] = useState(0);
-  const [subIndex, setSubIndex] = useState(0);
-  const [reverse, setReverse] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-
-  // ✅ OPTIMIZACIÓN: useRef para evitar memory leaks
-  // ✅ FIX: ReturnType<typeof setTimeout> en lugar de NodeJS.Timeout para compatibilidad cross-platform
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [state, step] = useReducer(
+    (current: TypewriterState, list: readonly string[]) => typewriterStep(current, list),
+    START
+  );
 
   useEffect(() => {
-    // ✅ Limpieza de timeout anterior
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    if (words.length === 0) return undefined;
+    // Deleting is faster than typing; typing varies a little, for realism.
+    const delay =
+      state.phase === "paused"
+        ? pause
+        : state.phase === "deleting"
+          ? speed / 2
+          : speed + Math.random() * 20;
+    const timeout = setTimeout(() => step(words), delay);
+    return () => clearTimeout(timeout);
+  }, [state, words, speed, pause]);
 
-    // Si estamos en pausa (texto completo), esperar antes de borrar
-    if (isPaused) {
-      timeoutRef.current = setTimeout(() => {
-        setIsPaused(false);
-        setReverse(true);
-      }, pause);
-      return () => {
-        if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      };
-    }
-
-    // Lógica de borrado (más rápido que el tipeo)
-    if (reverse) {
-      if (subIndex === 0) {
-        setReverse(false);
-        setIndex((prev) => (prev + 1) % words.length);
-        return;
-      }
-      timeoutRef.current = setTimeout(() => {
-        setSubIndex((prev) => prev - 1);
-      }, speed / 2);
-      return () => {
-        if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      };
-    }
-
-    // Lógica de tipeo
-    if (subIndex === words[index].length) {
-      setIsPaused(true);
-      return;
-    }
-
-    timeoutRef.current = setTimeout(
-      () => {
-        setSubIndex((prev) => prev + 1);
-      },
-      speed + Math.random() * 20
-    ); // Pequeña variación para realismo
-
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, [subIndex, index, reverse, isPaused, words, speed, pause]);
-
-  return words[index].substring(0, subIndex);
+  const word = words[state.index % Math.max(words.length, 1)] ?? "";
+  return word.substring(0, state.sub);
 };
