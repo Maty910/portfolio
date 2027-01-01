@@ -25,9 +25,8 @@ export function measureProjects(section: HTMLElement): Measured | null {
   if (!rail || items.length === 0 || box.height === 0) return null;
 
   const geometryItems = items.map((el): ProjectItemGeometry => {
-    const media =
-      el.querySelector<HTMLElement>("[data-media]")?.getBoundingClientRect() ??
-      el.getBoundingClientRect();
+    const mediaEl = el.querySelector<HTMLElement>("[data-media]") ?? el;
+    const media = mediaEl.getBoundingClientRect();
     const title = el.querySelector<HTMLElement>("[data-tie]")?.getBoundingClientRect() ?? media;
     const loop = el.dataset.tier !== "archive";
     const c = center(media);
@@ -38,6 +37,7 @@ export function measureProjects(section: HTMLElement): Measured | null {
       cy: c.y - box.top,
       rx: media.width / 2,
       ry: media.height / 2,
+      orb: mediaEl.querySelector("[data-orb]") !== null,
     };
   });
 
