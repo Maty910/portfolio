@@ -166,6 +166,20 @@ describe("winding", () => {
     expect(Math.max(...xs)).toBeGreaterThan(cx + item.rx * 0.8);
   });
 
+  it("hugs an orb: its turns sit closer than around a thumbnail", () => {
+    const reach = (orb: boolean): number => {
+      const store = storeWith(vp, 1);
+      const g = store.geometry!;
+      store.geometry = { ...g, items: g.items.map((it) => ({ ...it, ry: it.rx, orb })) };
+      const item = store.geometry.items[1];
+      const s = item.cy - vp.h * FOCUS_LINE;
+      const outer = createProjectsLayout(store)(s / (g.height - vp.h), vp).lanes[LANES - 1];
+      return Math.max(...outer.knots.map((k) => k.x - item.cx));
+    };
+    expect(reach(true)).toBeLessThan(reach(false));
+    expect(reach(true)).toBeGreaterThan(geometryFor(vp).items[1].rx);
+  });
+
   it("an unwound item stays on the rail", () => {
     const store = storeWith(vp, 0);
     const g = store.geometry!;
