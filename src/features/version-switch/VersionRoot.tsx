@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import type { SiteVersion } from "./version";
+import { ChunkBoundary } from "./ChunkBoundary";
 import { useSiteVersion } from "./useSiteVersion";
 import { VersionSwitch, type VersionSwitchLabels } from "./VersionSwitch";
 
@@ -42,10 +43,12 @@ export function VersionRoot({ loaders, labels }: VersionRootProps) {
 
   return (
     <>
-      <Suspense fallback={<Fallback />}>
-        {/* oxlint-disable-next-line react/static-components */}
-        <Active />
-      </Suspense>
+      <ChunkBoundary key={version} fallback={<Fallback />} reloadOnce>
+        <Suspense fallback={<Fallback />}>
+          {/* oxlint-disable-next-line react/static-components */}
+          <Active />
+        </Suspense>
+      </ChunkBoundary>
       <VersionSwitch version={version} onSwitch={switchTo} labels={labels} />
     </>
   );
