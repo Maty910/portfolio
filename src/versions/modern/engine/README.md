@@ -103,6 +103,10 @@ buildLane(a, b, at, { tone: TONES.ember, opacity: 0.6 });
   (`gl/pack.ts`, tone `-1` = default). Canvas 2D groups threads by (tone, opacity); the default field
   is still two groups.
 
+`detail` (optional, Canvas 2D only) is the number of strokes per thread (default 1). A lane that
+sets it also has its knot `glow` honoured by the fallback, which otherwise ignores glow. The hero
+uses it so that its shape and text shading read with the fallback's few threads.
+
 ### Live layout inputs: `revision()` (optional)
 
 A layout is a pure function of `(t, viewport)`, and renderers cache its skeleton until `t`, the
@@ -168,8 +172,8 @@ property: the engine's smoothed progress is written once per frame with `useFram
   rows) from one geometry function shared with the layout. See `howGeometry` / `howAnchors`: labels
   have reserved slots, so they cannot collide with the nav, the title, each other or a thread at any
   viewport; `howIWork.test.ts` checks it over a grid of viewports.
-- Ribbons crease where the centerline bends tighter than their own half-width. Keep sways small for
-  the lane's `hw` (`maxFoldFreeAmplitude` in `layouts/hero.ts` is the reusable bound).
+- Ribbons crease where the centerline bends tighter than their own half-width. Keep `hw` small
+  where a lane curves hard (the hero scales it with the spiral's radius; `hero.test.ts` checks it).
 
 ## Lazy sections (registering after mount)
 
