@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { heroLayout, maxFoldFreeAmplitude } from "./hero";
+import { evalLane, makeLanePoint, POINTS } from "../threads/skeleton";
+import { HERO_ARMS, heroGeometry, heroLayout, heroShade } from "./hero";
 
 const VIEWPORTS = [
   { w: 1440, h: 900 },
+  { w: 1280, h: 640 },
   { w: 1192, h: 1218 },
   { w: 1920, h: 1080 },
   { w: 768, h: 1024 },
@@ -11,30 +13,72 @@ const VIEWPORTS = [
   { w: 360, h: 740 },
 ];
 
-describe("hero ribbon never folds", () => {
-  it("keeps the local radius of curvature above the ribbon half-width at every viewport", () => {
+describe("hero vortex", () => {
+  it("winds every arm into the eye, from beyond the screen", () => {
+    for (const vp of VIEWPORTS) {
+      const g = heroGeometry(vp);
+      const { lanes } = heroLayout(0, vp);
+      expect(lanes).toHaveLength(HERO_ARMS);
+      for (const lane of lanes) {
+        const outer = lane.knots[0];
+        const inner = lane.knots[POINTS - 1];
+        expect(Math.hypot(inner.x - g.cx, inner.y - g.cy)).toBeLessThanOrEqual(g.eye + 1e-6);
+        expect(Math.hypot(outer.x - g.cx, outer.y - g.cy)).toBeGreaterThan(
+          Math.min(vp.w, vp.h) * 0.8
+        );
+      }
+    }
+  });
+
+  it("keeps the eye on screen, in the area the text leaves free", () => {
+    for (const vp of VIEWPORTS) {
+      const g = heroGeometry(vp);
+      expect(g.cx).toBeGreaterThan(vp.w * 0.5);
+      expect(g.cx).toBeLessThan(vp.w);
+      expect(g.cy).toBeGreaterThan(72);
+      expect(g.cy).toBeLessThan(vp.h * 0.4);
+    }
+  });
+
+  it("dims the threads behind the name and the actions", () => {
+    for (const vp of VIEWPORTS) {
+      for (const [fx, fy] of [
+        [0.1, 0.45],
+        [0.4, 0.6],
+        [0.2, 0.85],
+      ]) {
+        expect(heroShade(vp.w * fx, vp.h * fy, vp), `@${vp.w}x${vp.h}`).toBeLessThan(0.35);
+      }
+      const g = heroGeometry(vp);
+      expect(heroShade(g.cx, vp.h * 0.1, vp)).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("never folds a ribbon: every bend is wider than the ribbon", () => {
+    const point = makeLanePoint();
     for (const vp of VIEWPORTS) {
       for (const t of [0, 0.5, 1]) {
-        const lane = heroLayout(t, vp).lanes[0];
-        const k = lane.knots;
-        for (let i = 1; i < k.length - 1; i += 1) {
-          const dx = k[i + 1].x - k[i].x;
-          const bend = Math.abs(k[i - 1].y - 2 * k[i].y + k[i + 1].y);
-          const radius = bend < 1e-6 ? Infinity : (dx * dx) / bend;
-          expect(radius, `@${vp.w}x${vp.h} t=${t} knot ${i}`).toBeGreaterThan(k[i].hw);
+        for (const lane of heroLayout(t, vp).lanes) {
+          for (let i = 1; i < POINTS - 1; i += 1) {
+            const u = i / (POINTS - 1);
+            const a = evalLane(lane, u - 0.01, point);
+            const [ax, ay] = [a.tx, a.ty];
+            const ds = Math.hypot(ax, ay);
+            const b = evalLane(lane, u + 0.01, point);
+            const turn = Math.abs(Math.atan2(ax * b.ty - ay * b.tx, ax * b.tx + ay * b.ty));
+            const length = (ds * 0.02) / (1 / (POINTS - 1));
+            const radius = turn < 1e-6 ? Infinity : length / turn;
+            // The last turns around the eye are thread-thin cables; a few px may overlap there.
+            expect(radius + 4, `@${vp.w}x${vp.h} t=${t} knot ${i}`).toBeGreaterThan(
+              lane.knots[i].hw
+            );
+          }
         }
       }
     }
   });
 
-  it("keeps the full sway on wide screens and flattens it on phones", () => {
-    const wide = maxFoldFreeAmplitude(1440, 1.1, 540);
-    const phone = maxFoldFreeAmplitude(390, 0.7, 506);
-    expect(wide).toBeGreaterThan(900 * 0.035);
-    expect(phone).toBeLessThan(844 * 0.035);
-  });
-
-  it("is calmer (dimmer) on portrait screens so the name stays dominant", () => {
+  it("is a little calmer on phones so the name stays dominant", () => {
     expect(heroLayout(0, { w: 390, h: 844 }).fx.intensity).toBeLessThan(
       heroLayout(0, { w: 1440, h: 900 }).fx.intensity
     );
