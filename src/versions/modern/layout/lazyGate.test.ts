@@ -31,6 +31,12 @@ describe("lazyTargetOfHref", () => {
     expect(lazyTargetOfHref("https://x.dev/#contact")).toBeNull();
     expect(lazyTargetOfHref(null)).toBeNull();
   });
+
+  it("treats a malformed percent-escape as no target instead of throwing", () => {
+    expect(lazyTargetOfHref("#%E0%A4%A")).toBeNull();
+    expect(idsForLocation("", "#%E0%A4%A")).toEqual([]);
+    expect(idsForLocation("?project=x", "#%")).toEqual(["projects"]);
+  });
 });
 
 describe("createLazyGate", () => {
