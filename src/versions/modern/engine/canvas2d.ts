@@ -36,8 +36,8 @@ export interface Canvas2dHandle {
 const MIN_INTERVAL = 1000 / 30;
 const STEPS = 44;
 const NODES = STEPS + 1;
-/** Samples per stroke of a `Lane.smooth` lane; also the stride of the point buffers. */
-const SMOOTH_STEPS = STEPS * 2;
+/** Segments per stroke of a `Lane.smooth` lane; also the stride of the point buffers. */
+const SMOOTH_STEPS = STEPS * 4;
 const STRIDE = SMOOTH_STEPS + 1;
 /** Upper bound of `Lane.detail`. */
 const MAX_DETAIL = 3;
