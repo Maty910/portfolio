@@ -22,10 +22,12 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
   const IMAGE_WIDTH = 800;
   const IMAGE_HEIGHT = 600;
 
-  // Reset del index cuando cambia el proyecto
-  useEffect(() => {
+  // Reset del index cuando cambia el proyecto (durante el render: sin un render extra en cascada)
+  const [indexFor, setIndexFor] = useState(project);
+  if (indexFor !== project) {
+    setIndexFor(project);
     setCurrentImageIndex(0);
-  }, [project]);
+  }
 
   // Manejo de navegación (Teclado y Click)
   const nextImage = useCallback(() => {
