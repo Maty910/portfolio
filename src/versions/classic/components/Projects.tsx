@@ -212,12 +212,13 @@ const ProjectsComponent: React.FC<ProjectsProps> = ({ onModalChange }) => {
           ))}
         </div>
 
-        {/* Archivo: oculto por defecto (sin aria-expanded: classic.css lo usa para el sidebar) */}
+        {/* Archivo: oculto por defecto */}
         {archive.length > 0 && (
           <div className="pb-8">
             <button
               type="button"
               onClick={() => setShowArchive((open) => !open)}
+              aria-expanded={showArchive}
               aria-controls="projects-archive"
               className="inline-flex items-center gap-2 text-text-secondary hover:text-primary transition-colors font-medium text-sm cursor-pointer px-4 py-2 hover:bg-text-primary/5 rounded-lg -ml-4
                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
@@ -230,16 +231,18 @@ const ProjectsComponent: React.FC<ProjectsProps> = ({ onModalChange }) => {
               />
             </button>
 
-            {showArchive && (
-              <div
-                id="projects-archive"
-                className={`${GRID_CLASS} mt-6 animate-in fade-in slide-in-from-bottom-4 duration-500`}
-              >
-                {archive.map((project) => (
-                  <ProjectCardView key={project.slug} project={project} onOpen={openProject} />
-                ))}
-              </div>
-            )}
+            {/* Always in the DOM so aria-controls resolves; cards mount only when open. */}
+            <div id="projects-archive" hidden={!showArchive}>
+              {showArchive && (
+                <div
+                  className={`${GRID_CLASS} mt-6 animate-in fade-in slide-in-from-bottom-4 duration-500`}
+                >
+                  {archive.map((project) => (
+                    <ProjectCardView key={project.slug} project={project} onOpen={openProject} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
