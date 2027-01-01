@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { FiDownload, FiHome, FiMail, FiTool } from "react-icons/fi";
 import { useLanguage } from "../../../features/i18n";
 import { useContent } from "../hooks/useContent";
+import { useModalLayer } from "../hooks/useModalLayer";
 import { useTheme } from "../hooks/useTheme";
 import type { Section, SetActive } from "../types";
 import { getFileName } from "../viewModels";
@@ -79,6 +80,19 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  useModalLayer(mobileMenuRef, mobileMenuOpen, () => setMobileMenuOpen(false));
+
+  // The overlay is CSS-hidden on desktop: close it there so the page does not stay inert.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const desktop = window.matchMedia("(min-width: 881px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [mobileMenuOpen]);
   const { profile } = useContent();
   const cvHref = profile.cv;
   const cvFileName = getFileName(profile.cv);
@@ -219,7 +233,7 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
                 <li key={id} className="relative group w-full">
                   <button
                     onClick={() => scrollToSection(id as Section)}
-                    className={`relative w-full flex items-center p-2 rounded-xl cursor-pointer border border-transparent transition-all duration-300 ease-out outline-none overflow-hidden hover:bg-text-primary/5 hover:border-text-primary/5 ${
+                    className={`relative w-full flex items-center p-2 rounded-xl cursor-pointer border border-transparent transition-all duration-300 ease-out outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary overflow-hidden hover:bg-text-primary/5 hover:border-text-primary/5 ${
                       isActive ? "bg-primary/10 border-primary/20" : ""
                     } ${expanded ? "gap-3" : "gap-0 justify-center"}`}
                     title={label}
@@ -311,160 +325,171 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
       </aside>
 
       {/* ========== MOBILE MENU BUTTON ========== */}
+      {/* One wrapper, so the toggle that closes the menu is part of the dialog while it is open. */}
       {createPortal(
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className={`min-[881px]:hidden fixed top-6 right-6 z-[10000] w-14 h-14 rounded-2xl backdrop-blur-xl border shadow-lg flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] animate-in fade-in slide-in-from-top-4 ${
-            mobileMenuOpen
-              ? "bg-transparent border-transparent text-text-primary scale-110"
-              : "bg-bg-base/80 border-text-primary/10 text-text-primary hover:scale-105 active:scale-95"
-          }`}
-          aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-          style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
+        <div
+          ref={mobileMenuRef}
+          role={mobileMenuOpen ? "dialog" : undefined}
+          aria-modal={mobileMenuOpen ? true : undefined}
+          aria-label={mobileMenuOpen ? t("nav.toggleMenu") : undefined}
+          // Must fill the screen: classic.css puts will-change on dialogs, which would otherwise
+          // make this wrapper the containing block of the fixed toggle and overlay.
+          className={mobileMenuOpen ? "fixed inset-0 z-[10000] min-[881px]:hidden" : undefined}
         >
-          {/* Icons container */}
-          <div className="relative w-6 h-6 flex items-center justify-center">
-            <span
-              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 rotate-45" : "w-6 -translate-y-[7px]"}`}
-            />
-            <span
-              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-0 opacity-0" : "w-4 translate-x-1"}`}
-            />
-            <span
-              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 -rotate-45" : "w-3 translate-x-1.5 translate-y-[7px]"}`}
-            />
-          </div>
-        </button>,
-        document.body
-      )}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className={`min-[881px]:hidden fixed top-6 right-6 z-[10000] w-14 h-14 rounded-2xl backdrop-blur-xl border shadow-lg flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] animate-in fade-in slide-in-from-top-4 ${
+              mobileMenuOpen
+                ? "bg-transparent border-transparent text-text-primary scale-110"
+                : "bg-bg-base/80 border-text-primary/10 text-text-primary hover:scale-105 active:scale-95"
+            }`}
+            aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+            aria-expanded={mobileMenuOpen}
+            style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
+          >
+            {/* Icons container */}
+            <div className="relative w-6 h-6 flex items-center justify-center">
+              <span
+                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 rotate-45" : "w-6 -translate-y-[7px]"}`}
+              />
+              <span
+                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-0 opacity-0" : "w-4 translate-x-1"}`}
+              />
+              <span
+                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 -rotate-45" : "w-3 translate-x-1.5 translate-y-[7px]"}`}
+              />
+            </div>
+          </button>
 
-      {/* ========== MOBILE FULLSCREEN OVERLAY MENU ========== */}
-      {mobileMenuOpen &&
-        createPortal(
-          <div className="min-[881px]:hidden fixed inset-0 z-[9999] overflow-hidden">
-            {/* Background - Consistent Glassmorphism with Reveal Animation */}
-            <div
-              className={`absolute inset-0 bg-bg-base/98 backdrop-blur-3xl transition-opacity duration-300 ${mobileMenuOpen ? "opacity-100" : "opacity-0"}`}
-            />
+          {/* ========== MOBILE FULLSCREEN OVERLAY MENU ========== */}
+          {mobileMenuOpen && (
+            <div className="min-[881px]:hidden fixed inset-0 z-[9999] overflow-hidden">
+              {/* Background - Consistent Glassmorphism with Reveal Animation */}
+              <div
+                className={`absolute inset-0 bg-bg-base/98 backdrop-blur-3xl transition-opacity duration-300 ${mobileMenuOpen ? "opacity-100" : "opacity-0"}`}
+              />
 
-            {/* Circular Reveal Effect */}
-            <div
-              className="absolute top-6 right-6 w-14 h-14 bg-bg-base rounded-full animate-[expandCircle_0.6s_ease-out_forwards] pointer-events-none"
-              style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
-            />
+              {/* Circular Reveal Effect */}
+              <div
+                className="absolute top-6 right-6 w-14 h-14 bg-bg-base rounded-full animate-[expandCircle_0.6s_ease-out_forwards] pointer-events-none"
+                style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
+              />
 
-            {/* Contenido del Menu */}
-            <div
-              className="relative h-full flex flex-col px-8 pt-8 pb-10 opacity-0 animate-[fadeIn_0.3s_ease-out_0.2s_forwards]"
-              style={{
-                paddingTop: "calc(32px + env(safe-area-inset-top, 0px))",
-                paddingBottom: "calc(40px + env(safe-area-inset-bottom, 0px))",
-              }}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between mb-12">
-                <div className="flex flex-col opacity-0 animate-[slideInLeft_0.5s_ease-out_0.1s_forwards]">
-                  <h2 className="text-2xl font-bold font-heading text-text-primary">
-                    {profile.name}
-                  </h2>
-                  <p className="text-xs text-text-secondary uppercase tracking-widest">
-                    {profile.role}
-                  </p>
+              {/* Contenido del Menu */}
+              <div
+                className="relative h-full flex flex-col px-8 pt-8 pb-10 opacity-0 animate-[fadeIn_0.3s_ease-out_0.2s_forwards]"
+                style={{
+                  paddingTop: "calc(32px + env(safe-area-inset-top, 0px))",
+                  paddingBottom: "calc(40px + env(safe-area-inset-bottom, 0px))",
+                }}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between mb-12">
+                  <div className="flex flex-col opacity-0 animate-[slideInLeft_0.5s_ease-out_0.1s_forwards]">
+                    <h2 className="text-2xl font-bold font-heading text-text-primary">
+                      {profile.name}
+                    </h2>
+                    <p className="text-xs text-text-secondary uppercase tracking-widest">
+                      {profile.role}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Navigation Items - Consistent Typography */}
+                <nav className="flex-1 flex flex-col justify-center gap-4">
+                  {nav.map(({ id, label, Icon }, index) => {
+                    const isActive = activeSection === id;
+                    const delay = index * 50 + 200;
+
+                    return (
+                      <button
+                        key={id}
+                        data-autofocus={index === 0 ? true : undefined}
+                        onClick={() => {
+                          scrollToSection(id as Section);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`group flex items-center gap-5 text-left p-2 rounded-xl transition-all duration-300 opacity-0 animate-[slideInBottom_0.5s_ease-out_forwards] ${
+                          isActive ? "" : "hover:translate-x-2"
+                        }`}
+                        style={{
+                          animationDelay: `${delay}ms`,
+                        }}
+                      >
+                        <div
+                          className={`p-3 rounded-2xl transition-all duration-300 ${
+                            isActive
+                              ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110"
+                              : "bg-text-primary/5 text-text-secondary group-hover:bg-text-primary/10 group-hover:text-text-primary"
+                          }`}
+                        >
+                          <Icon size={22} strokeWidth={2} />
+                        </div>
+                        <span
+                          className={`text-3xl font-bold font-heading tracking-tight transition-colors ${
+                            isActive
+                              ? "text-text-primary"
+                              : "text-text-secondary group-hover:text-text-primary"
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                {/* Bottom Actions - Consistent Cards */}
+                <div className="grid grid-cols-2 gap-3 animate-in slide-in-from-bottom-8 fade-in duration-500 delay-200">
+                  {/* CV Button */}
+                  <a
+                    href={cvHref}
+                    download={cvFileName}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="col-span-2 group btn-shiny relative flex items-center justify-center rounded-xl overflow-hidden gradient-primary font-bold shadow-[0_4px_14px_rgba(99,83,242,0.3)] transition-all duration-300 ease-out hover:shadow-[0_6px_20px_rgba(99,83,242,0.5)] hover:scale-[1.02] active:scale-95 no-underline h-11 px-4 gap-3"
+                    style={{ color: "var(--color-on-primary)" }}
+                    title={t("header.downloadCv")}
+                  >
+                    <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
+                    <FiDownload className="text-xl shrink-0 relative z-20" />
+                    <span className="text-sm whitespace-nowrap overflow-hidden transition-all duration-300 relative z-20">
+                      {t("header.downloadCv")}
+                    </span>
+                  </a>
+
+                  {/* Theme Toggle */}
+                  <button
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setTheme(
+                        isDark ? "light" : "dark",
+                        rect.left + rect.width / 2,
+                        rect.top + rect.height / 2
+                      );
+                    }}
+                    className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
+                  >
+                    <AnimatedThemeIcon isDark={isDark} size={20} />
+                    <span className="text-xs font-bold text-text-primary">
+                      {isDark ? "Dark" : "Light"}
+                    </span>
+                  </button>
+
+                  {/* Language Toggle */}
+                  <button
+                    onClick={toggleLanguage}
+                    className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
+                  >
+                    <AnimatedLangIcon lang={lang} size={20} />
+                    <span className="text-xs font-bold text-text-primary uppercase">{lang}</span>
+                  </button>
                 </div>
               </div>
-
-              {/* Navigation Items - Consistent Typography */}
-              <nav className="flex-1 flex flex-col justify-center gap-4">
-                {nav.map(({ id, label, Icon }, index) => {
-                  const isActive = activeSection === id;
-                  const delay = index * 50 + 200;
-
-                  return (
-                    <button
-                      key={id}
-                      onClick={() => {
-                        scrollToSection(id as Section);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`group flex items-center gap-5 text-left p-2 rounded-xl transition-all duration-300 opacity-0 animate-[slideInBottom_0.5s_ease-out_forwards] ${
-                        isActive ? "" : "hover:translate-x-2"
-                      }`}
-                      style={{
-                        animationDelay: `${delay}ms`,
-                      }}
-                    >
-                      <div
-                        className={`p-3 rounded-2xl transition-all duration-300 ${
-                          isActive
-                            ? "bg-primary text-white shadow-lg shadow-primary/30 scale-110"
-                            : "bg-text-primary/5 text-text-secondary group-hover:bg-text-primary/10 group-hover:text-text-primary"
-                        }`}
-                      >
-                        <Icon size={22} strokeWidth={2} />
-                      </div>
-                      <span
-                        className={`text-3xl font-bold font-heading tracking-tight transition-colors ${
-                          isActive
-                            ? "text-text-primary"
-                            : "text-text-secondary group-hover:text-text-primary"
-                        }`}
-                      >
-                        {label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
-
-              {/* Bottom Actions - Consistent Cards */}
-              <div className="grid grid-cols-2 gap-3 animate-in slide-in-from-bottom-8 fade-in duration-500 delay-200">
-                {/* CV Button */}
-                <a
-                  href={cvHref}
-                  download={cvFileName}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="col-span-2 group btn-shiny relative flex items-center justify-center rounded-xl overflow-hidden gradient-primary font-bold shadow-[0_4px_14px_rgba(99,83,242,0.3)] transition-all duration-300 ease-out hover:shadow-[0_6px_20px_rgba(99,83,242,0.5)] hover:scale-[1.02] active:scale-95 no-underline h-11 px-4 gap-3"
-                  style={{ color: "var(--color-on-primary)" }}
-                  title={t("header.downloadCv")}
-                >
-                  <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
-                  <FiDownload className="text-xl shrink-0 relative z-20" />
-                  <span className="text-sm whitespace-nowrap overflow-hidden transition-all duration-300 relative z-20">
-                    {t("header.downloadCv")}
-                  </span>
-                </a>
-
-                {/* Theme Toggle */}
-                <button
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setTheme(
-                      isDark ? "light" : "dark",
-                      rect.left + rect.width / 2,
-                      rect.top + rect.height / 2
-                    );
-                  }}
-                  className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
-                >
-                  <AnimatedThemeIcon isDark={isDark} size={20} />
-                  <span className="text-xs font-bold text-text-primary">
-                    {isDark ? "Dark" : "Light"}
-                  </span>
-                </button>
-
-                {/* Language Toggle */}
-                <button
-                  onClick={toggleLanguage}
-                  className="flex flex-row items-center justify-center gap-2 p-4 rounded-xl bg-text-primary/5 hover:bg-text-primary/10 transition-colors border border-text-primary/5 active:scale-95"
-                >
-                  <AnimatedLangIcon lang={lang} size={20} />
-                  <span className="text-xs font-bold text-text-primary uppercase">{lang}</span>
-                </button>
-              </div>
             </div>
-          </div>,
-          document.body
-        )}
+          )}
+        </div>,
+        document.body
+      )}
 
       <style>{`
         @keyframes shimmer {
