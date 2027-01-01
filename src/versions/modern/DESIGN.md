@@ -70,8 +70,10 @@ HTML is always the real content (SEO, a11y); the threads are decorative (`aria-h
   (nav → title → lane label → lanes → Hemogram label; Heimdall / Saga stacked in the column right of the
   gate), budgeted from the viewport so nothing collides at any size; short or narrow viewports drop
   secondary lines (lane duty, stats) instead of overlapping. Commit
-  count computed at build time (`__P27_COMMITS__`), omitted when git is unavailable. On phones the labels
-  shrink to names and a caption block narrates the current beat.
+  count computed at build time (`__P27_COMMITS__`), omitted when git is unavailable. On compact screens the labels
+  shrink to names and a caption block narrates the current beat. Portrait phones run the
+  same pipeline top to bottom (`howVertical`): five lanes side by side with their names written down them, the claims band
+  across, the gate and merge below, Saga at the end, and the lit front travelling down with the scroll.
 - **Projects** (done; lazy): the thread becomes a **spool**: each project is a
   knot on one vertical thread; the thread tightens through a giant HTML `<h3>` (display face, width
   60→150 on centring), loops ~540 ms (`cubic-bezier(.2,.8,.2,1)`) around a clip-path-masked thumbnail
