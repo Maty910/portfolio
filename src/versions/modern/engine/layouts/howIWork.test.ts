@@ -7,9 +7,17 @@ import {
   howAnchors,
   howGeometry,
   howIsList,
+  howIsVertical,
   howIWorkLayout,
   howListLayout,
   howStageOpacity,
+  howVertical,
+  howVerticalAnchors,
+  howVerticalU,
+  howVerticalY,
+  V_CHIP_H,
+  V_LABEL_LEN,
+  V_PILL_RESERVE,
 } from "./index";
 
 /** Every desktop-ish viewport a visitor can realistically have. */
@@ -88,17 +96,102 @@ describe("howIWork label slots (desktop)", () => {
   });
 });
 
-describe("howIWork label slots (phone)", () => {
-  it("keeps lanes below the title and inside the viewport", () => {
-    for (const vp of PHONES) {
-      const a = howAnchors(vp);
-      expect(a.g.compact).toBe(true);
-      const first = a.lanes[0].y - a.g.hwLane - LANE_LABEL_GAP - a.g.laneLabelH;
-      expect(first, `@${vp.w}x${vp.h}`).toBeGreaterThanOrEqual(a.g.titleBottom);
-      expect(a.lanes[LANE_COUNT - 1].y + a.g.hwLane).toBeLessThan(vp.h - 120);
-      expect(a.heimdall.x).toBeGreaterThan(a.g.gateX);
-      expect(a.heimdall.x + a.g.colW).toBeLessThanOrEqual(vp.w);
+const PORTRAITS: Array<{ w: number; h: number }> = [];
+for (let w = 320; w <= 759; w += 13) {
+  for (let h = Math.max(568, w); h <= 932; h += 26) PORTRAITS.push({ w, h });
+}
+PORTRAITS.push({ w: 320, h: 568 }, { w: 360, h: 640 }, ...PHONES);
+
+interface Box {
+  readonly name: string;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+const box = (name: string, left: number, top: number, w: number, h: number): Box => ({
+  name,
+  left,
+  top,
+  right: left + w,
+  bottom: top + h,
+});
+
+/** Label boxes as the stylesheet draws them, generously sized. */
+function verticalBoxes(vp: { w: number; h: number }): Box[] {
+  const a = howVerticalAnchors(vp);
+  const merge = Math.min(150, a.g.cx - 22);
+  return [
+    ...a.lanes.map((l, k) => box(`lane ${k}`, l.x, l.y, 14, V_LABEL_LEN)),
+    box("odin", a.odin.x, a.odin.y - 8, 60, 16),
+    box("claims", a.claims.x - 90, a.claims.y - V_CHIP_H / 2, 180, V_CHIP_H),
+    box("heimdall", a.heimdall.x, a.heimdall.y - 8, 90, 16),
+    box("merge", a.merge.x - merge, a.merge.y, merge, 28),
+    box("saga", a.saga.x, a.saga.y - 8, 50, 16),
+  ];
+}
+
+describe("howIWork vertical pipeline (portrait phones)", () => {
+  it("is used on portrait phones only", () => {
+    for (const vp of PORTRAITS) expect(howIsVertical(vp), `@${vp.w}x${vp.h}`).toBe(true);
+    for (const vp of [...DESKTOPS, { w: 740, h: 620 }]) expect(howIsVertical(vp)).toBe(false);
+  });
+
+  it("never collides two labels, and keeps them between the title and the caption", () => {
+    for (const vp of PORTRAITS) {
+      const g = howVertical(vp);
+      const boxes = verticalBoxes(vp);
+      for (const [i, p] of boxes.entries()) {
+        const where = `${p.name} @${vp.w}x${vp.h}`;
+        expect(p.left, where).toBeGreaterThanOrEqual(6);
+        expect(p.right, where).toBeLessThanOrEqual(vp.w - 6);
+        expect(p.top, where).toBeGreaterThanOrEqual(g.headBottom);
+        expect(p.bottom, where).toBeLessThanOrEqual(g.captionTop);
+        for (const q of boxes.slice(i + 1)) {
+          const apart =
+            p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top;
+          expect(apart, `${where} vs ${q.name}`).toBe(true);
+        }
+      }
+      expect(g.captionTop + g.captionH).toBeLessThanOrEqual(vp.h - V_PILL_RESERVE);
     }
+  });
+
+  it("flows top to bottom with five lanes inside the viewport", () => {
+    for (const vp of PORTRAITS) {
+      const g = howVertical(vp);
+      const order = [g.y0, g.forkA, g.forkB, g.claimsY, g.mergeA, g.gateY, g.y1];
+      expect([...order].sort((p, q) => p - q)).toEqual(order);
+      const sk = howIWorkLayout(0.5, vp);
+      expect(sk.lanes).toHaveLength(LANE_COUNT);
+      for (const lane of sk.lanes)
+        for (const [i, k] of lane.knots.entries()) {
+          expect(k.x - k.hw).toBeGreaterThan(0);
+          expect(k.x + k.hw).toBeLessThan(vp.w);
+          if (i > 0) expect(k.y).toBeGreaterThan(lane.knots[i - 1].y);
+        }
+    }
+  });
+
+  it("runs each lane label beside its own straight lane", () => {
+    const vp = { w: 390, h: 844 };
+    const a = howVerticalAnchors(vp);
+    const sk = howIWorkLayout(0.5, vp);
+    for (let k = 0; k < LANE_COUNT; k += 1) {
+      const body = sk.lanes[k].knots.filter((p) => p.y > a.g.forkB && p.y < a.g.claimsY);
+      expect(body.length).toBeGreaterThan(2);
+      for (const p of body) expect(p.x - p.hw).toBeGreaterThan(a.lanes[k].x + 14);
+    }
+  });
+
+  it("brings the lit front to the claims band and the gate during their beats", () => {
+    const g = howVertical({ w: 390, h: 844 });
+    expect(howVerticalY(g, howVerticalU(g, g.claimsY))).toBeCloseTo(g.claimsY, 5);
+    expect(howVerticalU(g, g.claimsY)).toBeCloseTo(0.47, 5);
+    expect(howVerticalU(g, g.gateY)).toBeCloseTo(0.72, 5);
+    const [claims, gate] = howIWorkLayout(1, { w: 390, h: 844 }).highlights;
+    expect([claims.axis, claims.x, gate.axis, gate.x]).toEqual(["y", g.claimsY, "y", g.gateY]);
   });
 });
 
