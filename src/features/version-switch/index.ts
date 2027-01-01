@@ -9,4 +9,5 @@ export {
 } from "./versionStorage";
 export { useSiteVersion } from "./useSiteVersion";
 export { VersionSwitch, type VersionSwitchLabels, type VersionSwitchProps } from "./VersionSwitch";
+export { ChunkBoundary, type ChunkBoundaryProps } from "./ChunkBoundary";
 export { VersionRoot, type VersionLoaders, type VersionRootProps } from "./VersionRoot";
