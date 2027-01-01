@@ -1,4 +1,4 @@
-export { heroLayout } from "./hero";
+export { HERO_ARMS, heroGeometry, heroLayout, heroShade } from "./hero";
 export {
   howIWorkLayout,
   howListLayout,
