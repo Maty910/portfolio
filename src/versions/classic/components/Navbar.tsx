@@ -78,7 +78,6 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
   const { lang, toggleLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
-  const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { profile } = useContent();
   const cvHref = profile.cv;
@@ -96,9 +95,6 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
   useEffect(() => {
     // Language change effect
   }, [lang]);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
   useEffect(() => {
     try {
       localStorage.setItem("sidebarExpanded", JSON.stringify(expanded));
@@ -315,37 +311,35 @@ export const Navbar: React.FC<HeaderProps> = ({ activeSection, setActiveSection 
       </aside>
 
       {/* ========== MOBILE MENU BUTTON ========== */}
-      {mounted &&
-        createPortal(
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`min-[881px]:hidden fixed top-6 right-6 z-[10000] w-14 h-14 rounded-2xl backdrop-blur-xl border shadow-lg flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] animate-in fade-in slide-in-from-top-4 ${
-              mobileMenuOpen
-                ? "bg-transparent border-transparent text-text-primary scale-110"
-                : "bg-bg-base/80 border-text-primary/10 text-text-primary hover:scale-105 active:scale-95"
-            }`}
-            aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-            style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
-          >
-            {/* Icons container */}
-            <div className="relative w-6 h-6 flex items-center justify-center">
-              <span
-                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 rotate-45" : "w-6 -translate-y-[7px]"}`}
-              />
-              <span
-                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-0 opacity-0" : "w-4 translate-x-1"}`}
-              />
-              <span
-                className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 -rotate-45" : "w-3 translate-x-1.5 translate-y-[7px]"}`}
-              />
-            </div>
-          </button>,
-          document.body
-        )}
+      {createPortal(
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className={`min-[881px]:hidden fixed top-6 right-6 z-[10000] w-14 h-14 rounded-2xl backdrop-blur-xl border shadow-lg flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] animate-in fade-in slide-in-from-top-4 ${
+            mobileMenuOpen
+              ? "bg-transparent border-transparent text-text-primary scale-110"
+              : "bg-bg-base/80 border-text-primary/10 text-text-primary hover:scale-105 active:scale-95"
+          }`}
+          aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+          style={{ top: "calc(24px + env(safe-area-inset-top, 0px))" }}
+        >
+          {/* Icons container */}
+          <div className="relative w-6 h-6 flex items-center justify-center">
+            <span
+              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 rotate-45" : "w-6 -translate-y-[7px]"}`}
+            />
+            <span
+              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-0 opacity-0" : "w-4 translate-x-1"}`}
+            />
+            <span
+              className={`absolute h-0.5 bg-current rounded-full transition-all duration-300 ease-out ${mobileMenuOpen ? "w-6 -rotate-45" : "w-3 translate-x-1.5 translate-y-[7px]"}`}
+            />
+          </div>
+        </button>,
+        document.body
+      )}
 
       {/* ========== MOBILE FULLSCREEN OVERLAY MENU ========== */}
-      {mounted &&
-        mobileMenuOpen &&
+      {mobileMenuOpen &&
         createPortal(
           <div className="min-[881px]:hidden fixed inset-0 z-[9999] overflow-hidden">
             {/* Background - Consistent Glassmorphism with Reveal Animation */}
