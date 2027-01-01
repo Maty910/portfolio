@@ -7,6 +7,11 @@ type Layer = { element: HTMLElement; close: () => void };
 // layer never closes the one underneath too.
 const layers: Layer[] = [];
 
+// Lets CSS get page chrome (the version pill) out of the way while a layer is open.
+function syncLayerFlag(): void {
+  document.documentElement.toggleAttribute("data-layer-open", layers.length > 0);
+}
+
 /** Whether any modal layer (dialog or mobile menu) is currently open. */
 export function isModalLayerOpen(): boolean {
   return layers.length > 0;
@@ -46,6 +51,7 @@ export function useModalLayer(
     const layer: Layer = { element, close: () => closeRef.current() };
     if (layers.length === 0) document.addEventListener("keydown", handleKeyDown);
     layers.push(layer);
+    syncLayerFlag();
     const restore = isolateLayer(element);
     const target =
       element.querySelector<HTMLElement>("[data-autofocus]") ?? getTabbable(element)[0];
@@ -53,6 +59,7 @@ export function useModalLayer(
 
     return () => {
       layers.splice(layers.indexOf(layer), 1);
+      syncLayerFlag();
       if (layers.length === 0) document.removeEventListener("keydown", handleKeyDown);
       restore();
       if (opener instanceof HTMLElement && opener.isConnected) {
