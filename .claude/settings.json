@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v pnpm >/dev/null 2>&1 && pnpm install --frozen-lockfile >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  }
+}
