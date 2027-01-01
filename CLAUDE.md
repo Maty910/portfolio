@@ -65,4 +65,5 @@ Pending:
 6. Real-GPU WebGL frame times and real-device touch have never been measured.
 7. ~~Independent review~~ (done 2027-01-01): fixed lazy-chunk failures (`ChunkBoundary`), malformed
    hashes (`lazyGate`), WebGL chunk failure (Canvas 2D fallback) and dialog fade-back timers on unmount.
-8. A lazy section that mounts while a project dialog is open (e.g. the footer) is not dimmed/inert.
+8. ~~Lazy section mounting under an open dialog~~ (done 2027-01-01): `dimPage` watches the root's
+   children with a `MutationObserver`, so late arrivals (e.g. the footer) are dimmed and inert.
