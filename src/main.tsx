@@ -1,31 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { LanguageProvider, useLanguage } from "./features/i18n";
-import {
-  localVersionStore,
-  resolveVersion,
-  VersionRoot,
-  type VersionLoaders,
-} from "./features/version-switch";
+import { LanguageProvider } from "./features/i18n";
+import { localVersionStore, resolveVersion } from "./features/version-switch";
+import { Root } from "./Root";
 // Hashed asset URL of the 2027 display face (the hero name is the LCP element).
 import anybodyUrl from "./versions/modern/design-system/fonts/anybody-latin-wdth.woff2?url";
-
-// Stable module-level loaders: each version (and its CSS/vendors) is a lazy chunk.
-const loaders: VersionLoaders = {
-  "2027": () => import("./versions/modern"),
-  "2026": () => import("./versions/classic"),
-};
-
-function Root() {
-  const { t } = useLanguage();
-
-  return (
-    <VersionRoot
-      loaders={loaders}
-      labels={{ toClassic: t("versionSwitch.toClassic"), toModern: t("versionSwitch.toModern") }}
-    />
-  );
-}
 
 /**
  * Warm the 2027 display font while the version chunk is still loading. Only when 2027 will actually
