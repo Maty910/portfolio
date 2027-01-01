@@ -12,6 +12,7 @@ export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
   const { profile } = useContent();
   const [count, setCount] = useState(0);
   const [isExiting, setIsExiting] = useState(false);
+  const [isDone, setIsDone] = useState(false);
 
   // Efecto del contador 0 -> 100
   useEffect(() => {
@@ -36,6 +37,7 @@ export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
     }, duration + 300);
 
     const finishTimer = setTimeout(() => {
+      setIsDone(true);
       onFinish();
     }, duration + 1000);
 
@@ -45,6 +47,9 @@ export const Intro: React.FC<IntroProps> = ({ onFinish }) => {
       clearTimeout(finishTimer);
     };
   }, [onFinish]);
+
+  // Unmount once faded out: otherwise screen readers keep reading the invisible splash (a second h1).
+  if (isDone) return null;
 
   return (
     <div
