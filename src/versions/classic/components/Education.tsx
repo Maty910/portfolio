@@ -8,7 +8,7 @@ import {
   MapPin,
   X,
 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Education as EducationEntry } from "../../../domain";
 import { useLanguage } from "../../../features/i18n";
@@ -33,6 +33,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
   onClose,
 }) => {
   const { t } = useLanguage();
+  const titleId = useId();
   const [selectedCert, setSelectedCert] = useState<string | null>(null);
 
   if (!education) return null;
@@ -43,6 +44,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                  max-[880px]:p-0 max-[880px]:items-end"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
       onClick={onClose}
     >
       <div
@@ -68,7 +70,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
         </button>
 
         {/* Header - Fixed at top */}
-        <header
+        <div
           className="px-8 pt-8 pb-6 border-b border-text-primary/10 bg-bg-base shrink-0
                           max-[880px]:px-4 max-[880px]:pt-5 max-[880px]:pb-4"
         >
@@ -90,6 +92,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
             )}
             <div className="flex-1 min-w-0">
               <h3
+                id={titleId}
                 className="m-0 mb-2 text-text-primary text-2xl font-bold leading-tight
                             max-[880px]:text-lg max-[880px]:mb-1"
               >
@@ -140,7 +143,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
               </span>
             )}
           </div>
-        </header>
+        </div>
 
         {/* Scrollable Content */}
         <div
