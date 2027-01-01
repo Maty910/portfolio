@@ -96,7 +96,7 @@ export function Nav() {
         id="hilos-index"
         className={styles.sheet}
         data-open={open}
-        aria-label={t.nav.label}
+        aria-label={t.nav.sheetLabel}
         hidden={!open}
       >
         <ul>
