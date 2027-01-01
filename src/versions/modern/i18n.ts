@@ -8,6 +8,8 @@ export interface ModernStrings {
   brandLabel: string;
   nav: {
     label: string;
+    /** The mobile sheet: a second nav landmark needs a name of its own. */
+    sheetLabel: string;
     how: string;
     projects: string;
     experience: string;
@@ -39,6 +41,7 @@ const es: ModernStrings = {
   brandLabel: "Matías Chacón, inicio",
   nav: {
     label: "Principal",
+    sheetLabel: "Índice de secciones",
     how: "Cómo trabajo",
     projects: "Proyectos",
     experience: "Experiencia",
@@ -78,6 +81,7 @@ const en: ModernStrings = {
   brandLabel: "Matías Chacón, home",
   nav: {
     label: "Main",
+    sheetLabel: "Section index",
     how: "How I work",
     projects: "Projects",
     experience: "Experience",
