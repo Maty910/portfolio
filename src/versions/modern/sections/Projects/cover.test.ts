@@ -1,7 +1,32 @@
 import { describe, expect, it } from "vite-plus/test";
-import { COVER_H, COVER_VARIANTS, COVER_W, coverFor, curvePath, hashSlug, rng } from "./cover";
+import { getContent } from "../../../../content";
+import {
+  coverFor,
+  curvePath,
+  hashSlug,
+  ORB_RADIUS,
+  ORB_SIZE,
+  rng,
+  type OrbArt,
+  type OrbPath,
+} from "./cover";
 
-const COVERLESS = ["hemogram", "pantheon", "odin-voice", "kipubank-v3"] as const;
+const COVERLESS = getContent("en")
+  .projects.filter((p) => p.images.length === 0)
+  .map((p) => p.slug);
+
+const paths = (art: OrbArt): readonly OrbPath[] => art.layers.flatMap((l) => l.paths);
+
+/** Every point and control point of the absolute path commands (beads use relative arcs). */
+function points(d: string): ReadonlyArray<readonly [number, number]> {
+  const out: Array<readonly [number, number]> = [];
+  for (const [, command, body] of d.matchAll(/([MLCa])([^MLCaZ]*)/g)) {
+    const n = body.trim().split(/\s+/).map(Number);
+    if (command === "a") continue;
+    for (let i = 0; i < n.length; i += 2) out.push([n[i], n[i + 1]]);
+  }
+  return out;
+}
 
 describe("rng / hash", () => {
   it("is deterministic and stays in [0, 1)", () => {
@@ -21,56 +46,51 @@ describe("rng / hash", () => {
 });
 
 describe("coverFor", () => {
-  it("is deterministic: same slug, same drawing", () => {
-    expect(coverFor("hemogram")).toEqual(coverFor("hemogram"));
-  });
-
-  it("gives every cover-less project its own composition", () => {
-    const variants = COVERLESS.map((slug) => coverFor(slug).variant);
-    expect(new Set(variants).size).toBe(COVERLESS.length);
-    const paths = new Set(COVERLESS.map((slug) => coverFor(slug).strands[0].d));
-    expect(paths.size).toBe(COVERLESS.length);
-  });
-
-  it("never draws an empty box: every composition has strands, valid paths, one hot filament", () => {
-    for (const slug of [...COVERLESS, "a", "b", "c", "d", "e", "f", "g", "h"]) {
-      const art = coverFor(slug);
-      expect(COVER_VARIANTS).toContain(art.variant);
-      expect(art.strands.length).toBeGreaterThanOrEqual(7);
-      expect(art.strands.filter((s) => s.tone === 2)).toHaveLength(1);
-      for (const s of art.strands) {
-        expect(s.d).toMatch(/^M-?[\d.]+ -?[\d.]+(C(-?[\d.]+ ){5}-?[\d.]+)+$/);
-        expect(s.delay).toBeGreaterThanOrEqual(0);
-        expect(s.delay).toBeLessThan(1);
-      }
+  it("is deterministic: same slug, same orb", () => {
+    for (const slug of [...COVERLESS, "something-else"]) {
+      expect(coverFor(slug)).toEqual(coverFor(slug));
     }
   });
 
-  it("keeps the drawing inside the box (with a little slack for bends)", () => {
-    for (const slug of COVERLESS) {
-      for (const s of coverFor(slug).strands) {
-        const nums = (s.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-        for (let i = 0; i < nums.length; i += 2) {
-          expect(nums[i]).toBeGreaterThan(-60);
-          expect(nums[i]).toBeLessThan(COVER_W + 60);
-          expect(nums[i + 1]).toBeGreaterThan(-60);
-          expect(nums[i + 1]).toBeLessThan(COVER_H + 60);
+  it("gives every cover-less project its own motif", () => {
+    const motifs = COVERLESS.map((slug) => coverFor(slug).motif);
+    expect(motifs).not.toContain("sphere");
+    expect(new Set(motifs).size).toBe(COVERLESS.length);
+    expect(coverFor("something-else").motif).toBe("sphere");
+  });
+
+  it("stays light: few layers, few paths, and it moves", () => {
+    for (const slug of [...COVERLESS, "something-else"]) {
+      const art = coverFor(slug);
+      expect(art.layers.length).toBeGreaterThanOrEqual(2);
+      expect(art.layers.length).toBeLessThanOrEqual(8);
+      expect(paths(art).length).toBeLessThanOrEqual(24);
+      expect(art.layers.some((l) => l.motion !== "none")).toBe(true);
+    }
+  });
+
+  it("keeps every strand inside the circle it spins in", () => {
+    const centre = ORB_SIZE / 2;
+    for (const slug of [...COVERLESS, "something-else"]) {
+      for (const path of paths(coverFor(slug))) {
+        expect(path.d.length).toBeGreaterThan(0);
+        expect(path.d).not.toMatch(/NaN|Infinity|undefined/);
+        for (const [x, y] of points(path.d)) {
+          expect(Math.hypot(x - centre, y - centre)).toBeLessThanOrEqual(ORB_RADIUS + 1);
         }
       }
     }
   });
-
-  it("covers every variant across a handful of slugs", () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 60; i += 1) seen.add(coverFor(`slug-${i}`).variant);
-    expect(seen.size).toBe(COVER_VARIANTS.length);
-  });
 });
 
 describe("curvePath", () => {
-  it("starts at the first sample and ends at the last", () => {
-    const d = curvePath((u) => [u * 100, u * 50], 5);
-    expect(d.startsWith("M0 0")).toBe(true);
-    expect(d.endsWith("100 50")).toBe(true);
+  it("starts at the first sample and ends at the last, around the centre of the box", () => {
+    const d = curvePath([
+      [0, 0],
+      [50, 25],
+      [100, 50],
+    ]);
+    expect(d.startsWith("M200 200")).toBe(true);
+    expect(d.endsWith("300 250")).toBe(true);
   });
 });
