@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight, Code2, ExternalLink, Github, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../../features/i18n";
+import { useModalLayer } from "../hooks/useModalLayer";
 import type { ProjectCard } from "../viewModels";
 import { ProjectPlaceholder } from "./ProjectPlaceholder";
 
@@ -13,6 +14,8 @@ type Props = {
 export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
   const { t } = useLanguage();
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalLayer(dialogRef, project !== null, onClose);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const images = project?.images ?? [];
@@ -44,7 +47,6 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
     if (!project) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") nextImage();
       if (e.key === "ArrowLeft") prevImage();
     };
@@ -56,13 +58,14 @@ export const ProjectModal: React.FC<Props> = ({ project, onClose }) => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "unset";
     };
-  }, [project, onClose, images.length, nextImage, prevImage]); // Agregamos dependencias
+  }, [project, images.length, nextImage, prevImage]); // Agregamos dependencias
 
   if (!project) return null;
 
   return createPortal(
     <>
       <div
+        ref={dialogRef}
         className="fixed inset-0 bg-bg-base/80 backdrop-blur-sm z-[99999] flex items-center justify-center p-4 animate-in fade-in duration-300"
         role="dialog"
         aria-modal="true"

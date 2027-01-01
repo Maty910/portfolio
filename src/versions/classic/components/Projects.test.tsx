@@ -87,7 +87,10 @@ describe("Projects", () => {
   });
 
   it("opens a modal for an image-less project without a broken <img>", () => {
-    click(findArticle("KipuBankV3"));
+    const opener = findArticle("KipuBankV3").querySelector<HTMLButtonElement>("h3 button");
+    if (!opener) throw new Error("Card button not found");
+    opener.focus();
+    click(opener);
 
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
@@ -99,5 +102,16 @@ describe("Projects", () => {
     const hrefs = [...(dialog?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("https://github.com/Maty910/KipuBankV3");
     expect(hrefs.some((href) => href?.startsWith("https://sepolia.etherscan.io/"))).toBe(true);
+
+    expect(dialog?.contains(document.activeElement)).toBe(true);
+    expect(container.hasAttribute("inert")).toBe(true);
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(opener);
   });
 });

@@ -8,11 +8,12 @@ import {
   MapPin,
   X,
 } from "lucide-react";
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Education as EducationEntry } from "../../../domain";
 import { useLanguage } from "../../../features/i18n";
 import { useContent } from "../hooks/useContent";
+import { useModalLayer } from "../hooks/useModalLayer";
 import { buildPeriod, getSocialUrl, type Period } from "../viewModels";
 import type { DurationLabels } from "../../../application/duration";
 
@@ -23,6 +24,50 @@ interface EducationProps {
 interface EducationItem extends Omit<EducationEntry, "start" | "end"> {
   period: Period;
 }
+
+/** Full-screen certificate, a second modal layer on top of the education one. */
+const CertificateViewer: React.FC<{ src: string; onClose: () => void }> = ({ src, onClose }) => {
+  const { t } = useLanguage();
+  const ref = useRef<HTMLDivElement>(null);
+  useModalLayer(ref, true, onClose);
+
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("education.certificateFullscreenAlt")}
+      className="absolute inset-0 bg-black/90 backdrop-blur-xl z-30 
+                 flex items-center justify-center p-8 animate-in fade-in duration-200
+                 max-[880px]:p-4"
+      onClick={(e) => {
+        e.stopPropagation(); // the education backdrop underneath must stay open
+        onClose();
+      }}
+    >
+      <button
+        type="button"
+        className="absolute right-4 top-4 flex items-center justify-center w-10 h-10 
+                   rounded-full bg-white/10 text-white backdrop-blur-sm
+                   hover:bg-white/20 hover:rotate-90 hover:scale-110
+                   transition-all duration-300 border border-white/20
+                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white
+                   max-[880px]:w-9 max-[880px]:h-9 max-[880px]:right-3 max-[880px]:top-3"
+        aria-label={t("education.closeCertificateAria")}
+      >
+        <X size={20} strokeWidth={2.5} className="max-[880px]:w-5 max-[880px]:h-5" />
+      </button>
+      <img
+        src={src}
+        alt={t("education.certificateFullscreenAlt")}
+        className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl
+                 animate-in zoom-in-95 duration-300
+                 max-[880px]:rounded-xl"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+};
 
 /**
  * EducationModal Component - Ya está optimizado con createPortal
@@ -35,11 +80,14 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
   const { t } = useLanguage();
   const titleId = useId();
   const [selectedCert, setSelectedCert] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalLayer(dialogRef, education !== null, onClose);
 
   if (!education) return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 bg-black/60 backdrop-blur-md z-[99999] flex items-center justify-center p-4 animate-in fade-in duration-200
                  max-[880px]:p-0 max-[880px]:items-end"
       role="dialog"
@@ -230,9 +278,13 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                 </h4>
                 <div className="space-y-3 max-[880px]:space-y-2">
                   {education.certificates.map((cert, idx) => (
-                    <div
+                    <button
                       key={idx}
-                      className="group flex items-center gap-3 p-3.5 rounded-xl 
+                      type="button"
+                      aria-haspopup="dialog"
+                      disabled={!cert.image}
+                      className="group w-full text-left flex items-center gap-3 p-3.5 rounded-xl 
+                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
                              bg-gradient-to-br from-text-primary/5 to-transparent
                              border border-text-primary/10 
                              hover:border-primary/30 hover:shadow-lg hover:-translate-y-0.5
@@ -242,8 +294,8 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                       onClick={() => cert.image && setSelectedCert(cert.image)}
                     >
                       {cert.image && (
-                        <div
-                          className="w-16 h-16 rounded-lg border-2 border-text-primary/20 
+                        <span
+                          className="block w-16 h-16 rounded-lg border-2 border-text-primary/20 
                                     overflow-hidden shrink-0 shadow-md
                                     group-hover:border-primary/40 group-hover:scale-105
                                     transition-all duration-300
@@ -251,21 +303,21 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                         >
                           <img
                             src={cert.image}
-                            alt={cert.name}
+                            alt=""
                             className="w-full h-full object-cover"
                             loading="lazy"
                             decoding="async"
                           />
-                        </div>
+                        </span>
                       )}
-                      <div className="flex-1 min-w-0">
-                        <p
+                      <span className="block flex-1 min-w-0">
+                        <span
                           className="text-text-primary font-semibold text-sm mb-0.5 
                                   group-hover:text-primary transition-colors line-clamp-2
                                   max-[880px]:text-xs"
                         >
                           {cert.name}
-                        </p>
+                        </span>
                         <span
                           className="text-text-muted text-xs inline-flex items-center gap-1.5
                                        max-[880px]:text-[10px]"
@@ -276,8 +328,8 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
                           />
                           {t("education.clickToViewCertificate")}
                         </span>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -316,32 +368,7 @@ const EducationModal: React.FC<{ education: EducationItem | null; onClose: () =>
 
       {/* Certificate Fullscreen Modal */}
       {selectedCert && (
-        <div
-          className="absolute inset-0 bg-black/90 backdrop-blur-xl z-10 
-                     flex items-center justify-center p-8 animate-in fade-in duration-200
-                     max-[880px]:p-4"
-          onClick={() => setSelectedCert(null)}
-        >
-          <button
-            className="absolute right-4 top-4 flex items-center justify-center w-10 h-10 
-                       rounded-full bg-white/10 text-white backdrop-blur-sm
-                       hover:bg-white/20 hover:rotate-90 hover:scale-110
-                       transition-all duration-300 border border-white/20
-                       max-[880px]:w-9 max-[880px]:h-9 max-[880px]:right-3 max-[880px]:top-3"
-            onClick={() => setSelectedCert(null)}
-            aria-label={t("education.closeCertificateAria")}
-          >
-            <X size={20} strokeWidth={2.5} className="max-[880px]:w-5 max-[880px]:h-5" />
-          </button>
-          <img
-            src={selectedCert}
-            alt={t("education.certificateFullscreenAlt")}
-            className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl
-                     animate-in zoom-in-95 duration-300
-                     max-[880px]:rounded-xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+        <CertificateViewer src={selectedCert} onClose={() => setSelectedCert(null)} />
       )}
     </div>,
     document.body
@@ -434,8 +461,9 @@ const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
           {educationItems.map((edu) => (
             <article
               key={edu.id}
-              onClick={() => handleOpenModal(edu)}
               className="group relative flex flex-col rounded-xl overflow-hidden cursor-pointer
+                         has-[h3>button:focus-visible]:outline-2 has-[h3>button:focus-visible]:outline-offset-2
+                         has-[h3>button:focus-visible]:outline-primary
                          bg-text-primary/5 border border-text-primary/10
                          transition-all duration-300 ease-out
                          hover:bg-text-primary/10 hover:border-primary/30 
@@ -457,7 +485,14 @@ const EducationComponent: React.FC<EducationProps> = ({ onModalChange }) => {
                 )}
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-bold text-text-primary group-hover:text-primary transition-colors leading-tight line-clamp-2">
-                    {edu.title}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenModal(edu)}
+                      aria-haspopup="dialog"
+                      className="text-left cursor-pointer focus-visible:outline-none after:absolute after:inset-0 after:z-[1]"
+                    >
+                      {edu.title}
+                    </button>
                   </h3>
                   <p className="text-text-secondary text-sm font-medium mt-1">{edu.institution}</p>
                 </div>
