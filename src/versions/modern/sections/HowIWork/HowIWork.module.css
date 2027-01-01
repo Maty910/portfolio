@@ -298,6 +298,111 @@
   }
 }
 
+/* Portrait phones: the pipeline runs top to bottom (see howVertical in the layout, which budgets
+   every slot below, so these rules only style and align). */
+.stage[data-vertical] .title {
+  line-height: 0.92;
+}
+
+.stage[data-vertical] .node {
+  max-width: none;
+  line-height: 1.2;
+}
+.stage[data-vertical] .node[data-place="right"] {
+  --ty: -50%;
+}
+.stage[data-vertical] .node[data-place="center"] {
+  --ty: -50%;
+  --tx: -50%;
+}
+.stage[data-vertical] .node[data-place="leftTop"] {
+  --tx: -100%;
+  display: block;
+  text-align: right;
+}
+
+/* Lane names are written down their lane, in the direction the work flows. */
+.stage[data-vertical] .node[data-place="along"] {
+  width: 14px;
+  writing-mode: vertical-rl;
+}
+.stage[data-vertical] .node[data-kind="lane"] .nodeMono {
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* The Hemogram chip sits on its band, opaque so the lanes never strike through it. */
+.stage[data-vertical] .node[data-kind="claims"] {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  height: 22px;
+  padding: 3px 10px 0;
+  white-space: nowrap;
+  background: var(--bg);
+  border: 1px solid color-mix(in oklab, var(--c-lavender) 45%, transparent);
+  border-radius: 999px;
+  text-shadow: none;
+}
+.stage[data-vertical] .node[data-kind="claims"] .nodeName {
+  font-size: 0.75rem;
+}
+
+.stage[data-vertical] .node[data-kind="merge"] {
+  display: block;
+}
+.stage[data-vertical] .node[data-kind="merge"] .nodeVerb {
+  display: none;
+}
+
+.stage[data-vertical] .band {
+  width: auto;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--c-lavender) 10%,
+    var(--c-lavender) 90%,
+    transparent
+  );
+  transform-origin: left;
+  transform: scaleX(var(--draw));
+  opacity: calc(var(--draw) * 0.6);
+}
+
+/* Gate ticks flank the pinch left and right. */
+.stage[data-vertical] .gateMark::before,
+.stage[data-vertical] .gateMark::after {
+  top: -1px;
+  bottom: auto;
+  width: 20px;
+  height: 2px;
+  transform: scaleX(var(--seen));
+}
+.stage[data-vertical] .gateMark::before {
+  left: auto;
+  right: 14px;
+  transform-origin: right;
+}
+.stage[data-vertical] .gateMark::after {
+  left: 14px;
+  transform-origin: left;
+}
+
+/* The caption's name and verb share a row: the slot below the diagram is small. */
+.stage[data-vertical] .caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  column-gap: var(--s-3);
+}
+.stage[data-vertical] .caption .nodeDuty {
+  flex-basis: 100%;
+  max-width: none;
+}
+
 /* Wide but short screens: no pin, just the steps in order. The threads run down the gutter. */
 .list {
   position: relative;
