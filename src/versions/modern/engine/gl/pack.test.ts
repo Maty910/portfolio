@@ -60,6 +60,11 @@ describe("blendHighlight", () => {
     expect(h.x).toBe(500);
     expect(h.strength).toBeCloseTo(0.1);
   });
+  it("keeps the axis of the side that has strength", () => {
+    const across = { ...on, axis: "y" as const };
+    expect(blendHighlight(off, across, 0.1).axis).toBe("y");
+    expect(blendHighlight(across, off, 0.9).axis).toBe("y");
+  });
   it("interpolates strength", () => {
     expect(blendHighlight(on, off, 0.5).strength).toBeCloseTo(0.5);
   });
