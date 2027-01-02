@@ -295,6 +295,11 @@
     --rail-pad: 32px;
   }
 
+  /* The fork's threads pass behind the button here: solid, so none of them strikes the label. */
+  .close {
+    background: var(--bg);
+  }
+
   /* The fork gets its own clear band at the top; the text starts below it. */
   .sheet {
     gap: var(--s-6);
