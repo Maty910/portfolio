@@ -94,7 +94,14 @@ export function ProjectDetail({
     ro.observe(sheet);
     window.addEventListener("resize", measure, { passive: true });
     void document.fonts?.ready.then(measure);
+    // Phones: each lane sits beside its section, so the anchors follow the dialog's own scroll.
+    const scroller = sheet.parentElement;
+    const onScroll = (): void => {
+      if (window.matchMedia("(max-width: 759px)").matches) measure();
+    };
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      scroller?.removeEventListener("scroll", onScroll);
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
