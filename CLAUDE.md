@@ -36,6 +36,10 @@ pnpm preview      # port 4173
 
 ## Rules from Mati (non-negotiable)
 
+- Commit identity: author `Maty910 <148008862+Maty910@users.noreply.github.com>`; no `Co-Authored-By` /
+  `Claude-Session` trailers or other Claude attribution in commits. In cloud sessions run
+  `git config user.name "Maty910"` and
+  `git config user.email "148008862+Maty910@users.noreply.github.com"` before committing.
 - **One commit per file**: every commit touches exactly one path. English Conventional Commits
   (`feat(scope): …`, `fix`, `refactor`, `test`, `chore`, `build`, `ci`, `docs`, `style`, `perf`).
   Never amend or squash.
