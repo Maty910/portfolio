@@ -38,6 +38,11 @@
   animation-play-state: running;
 }
 
+/* An open project makes the page behind inert and faded: its orbs stop, the dialog's keeps going. */
+:global([inert]) .orb[data-live] .layer {
+  animation-play-state: paused;
+}
+
 .layer[data-motion="spin"] {
   animation-name: spin;
 }
