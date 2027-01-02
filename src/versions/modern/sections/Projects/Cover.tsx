@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
-import { coverFor, ORB_SIZE, type OrbLayer, type OrbPath } from "./cover";
+import { coverFor, ORB_SIZE, type OrbPath, type SizedLayer } from "./cover";
 import styles from "./Cover.module.css";
 
 interface LayerStyle extends CSSProperties {
@@ -34,7 +34,7 @@ function Strand({ path }: { readonly path: OrbPath }) {
  * One layer is three boxes so that every movement is a transform the compositor can run: the outer
  * one follows the wind (`--w`), the middle one tilts the plane, the SVG itself is animated.
  */
-function Layer({ layer }: { readonly layer: OrbLayer }) {
+function Layer({ layer }: { readonly layer: SizedLayer }) {
   const [tx, tz] = layer.tilt ?? [0, 0];
   const [spread, turn] = layer.loose;
   const style: LayerStyle = {
@@ -43,15 +43,24 @@ function Layer({ layer }: { readonly layer: OrbLayer }) {
     "--tx": `${tx}deg`,
     "--tz": `${tz}deg`,
   };
+  // The SVG is cropped to its paint: same scale as the orb, just a smaller box.
+  const corner = ORB_SIZE / 2 - layer.reach;
+  const side = layer.reach * 2;
+  const size = `${(side / ORB_SIZE) * 100}%`;
+  const offset = `${(corner / ORB_SIZE) * 100}%`;
   return (
     <span className={styles.wind} style={style}>
       <span className={styles.plane}>
         <svg
           className={styles.layer}
-          viewBox={`0 0 ${ORB_SIZE} ${ORB_SIZE}`}
+          viewBox={`${corner} ${corner} ${side} ${side}`}
           focusable="false"
           data-motion={layer.motion}
           style={{
+            left: offset,
+            top: offset,
+            width: size,
+            height: size,
             animationDuration: `${Math.abs(layer.period)}s`,
             animationDirection: layer.period < 0 ? "reverse" : "normal",
             animationDelay: `${-(layer.offset ?? 0)}s`,
@@ -87,9 +96,13 @@ export function Cover({ slug }: { readonly slug: string }) {
 
   return (
     <div ref={ref} className={styles.orb} data-orb={art.motif} aria-hidden="true">
-      {art.layers.map((layer, i) => (
-        <Layer key={i} layer={layer} />
-      ))}
+      <div className={styles.bounds}>
+        <div className={styles.box}>
+          {art.layers.map((layer, i) => (
+            <Layer key={i} layer={layer} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
