@@ -1,0 +1,18 @@
+.kinetic {
+  --k: 0;
+  --kabs: 0;
+  display: inline-block;
+  /* Compositor-only: scale (reads as a wider cut) and skew ride scroll velocity. No font-axis
+     changes per frame, so there is never a relayout or glyph re-raster while scrolling. */
+  transform: translateZ(0) scaleX(calc(1 + var(--kabs) * 0.16)) skewX(calc(var(--k) * -7deg));
+  transform-origin: 0 100%;
+  will-change: transform;
+  contain: layout style;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetic {
+    transform: none;
+    will-change: auto;
+  }
+}

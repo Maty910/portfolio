@@ -1,0 +1,452 @@
+/* The section is tall; the stage sticks for its whole length. Scroll position IS the timeline:
+   the engine writes `--t` (0..1) on the stage and every label below reads it. */
+.how {
+  position: relative;
+  z-index: 1;
+  height: 460svh;
+}
+
+.stage {
+  --t: 0;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.head {
+  position: absolute;
+  top: calc(var(--nav-h, 72px) + var(--s-5));
+  left: var(--gutter);
+  right: var(--gutter);
+  display: grid;
+  gap: var(--s-4);
+  pointer-events: none;
+}
+
+/* Title size is scoped under .head so it beats the shared heading's own size.
+   The title never outgrows the stage height; the layout budgets its bottom edge from the same
+   formula (howTitleSize), so lane labels can never run into it. */
+.head .title {
+  font-size: var(--title-size, var(--t-h2));
+}
+
+.lead {
+  margin: 0;
+  max-width: min(30ch, 31vw);
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* Between tablet and small laptop the fork starts close to the text: keep the lead narrow. */
+@media (min-width: 760px) and (max-width: 1200px) {
+  .lead {
+    max-width: min(30ch, 22vw);
+  }
+}
+
+.nodes {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Visible = scrub progress has reached this node's `--at`, with a short ramp. */
+.node {
+  --seen: clamp(0, calc((var(--t) - var(--at)) * 16), 1);
+  position: absolute;
+  width: max-content;
+  max-width: min(21rem, 30vw);
+  display: grid;
+  gap: 2px;
+  opacity: var(--seen);
+  transform: translate(var(--tx, 0), calc(var(--ty, 0%) + (1 - var(--seen)) * 10px));
+  /* Knocks the claims hairline and stray thread glow out from behind the text. */
+  text-shadow:
+    0 0 14px var(--bg),
+    0 0 8px var(--bg),
+    0 0 3px var(--bg);
+}
+
+.node[data-place="above"] {
+  --ty: -100%;
+}
+.node[data-place="aboveEnd"] {
+  --ty: -100%;
+  --tx: -100%;
+  text-align: right;
+  justify-items: end;
+}
+.node[data-place="belowCenter"] {
+  --tx: -50%;
+  text-align: center;
+  justify-items: center;
+}
+
+.nodeName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.nodeMono {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.nodeTag {
+  margin-left: 0.75em;
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+}
+
+.nodeVerb {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+}
+
+.nodeDuty {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* Heimdall is the single warm point of the page: the review gate. */
+.node[data-kind="gate"] .nodeName {
+  color: var(--c-ember);
+}
+
+.node[data-kind="lane"] {
+  max-width: min(26rem, 28vw);
+}
+.node[data-kind="claims"] {
+  max-width: 14rem;
+}
+.node[data-kind="lane"] .nodeDuty {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Heimdall and Saga sit in stacked fixed-height slots (see HEIMDALL_H in the layout): clamp. */
+.node[data-kind="gate"] .nodeDuty {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stats {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+}
+
+/* Claims band: a hairline that draws top to bottom across the lanes, then holds. */
+.band {
+  --draw: clamp(0, calc((var(--t) - 0.4) * 9), 1);
+  position: absolute;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--c-lavender) 12%,
+    var(--c-lavender) 88%,
+    transparent
+  );
+  transform-origin: top;
+  transform: scaleY(var(--draw));
+  opacity: calc(var(--draw) * 0.34);
+  pointer-events: none;
+}
+
+/* Gate: two ember ticks flanking the pinch point. */
+.gateMark {
+  --seen: clamp(0, calc((var(--t) - 0.66) * 14), 1);
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: var(--seen);
+}
+.gateMark::before,
+.gateMark::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: 34px;
+  transform: scaleY(var(--seen));
+  background: var(--c-ember);
+  border-radius: 1px;
+}
+.gateMark::before {
+  bottom: 22px;
+  transform-origin: bottom;
+}
+.gateMark::after {
+  top: 22px;
+  transform-origin: top;
+}
+
+.hint {
+  --gone: clamp(0, calc(1 - var(--t) * 30), 1);
+  position: absolute;
+  left: 50%;
+  bottom: clamp(2.5rem, 8svh, 5rem);
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  opacity: var(--gone);
+}
+
+.captions {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .head {
+    gap: var(--s-3);
+  }
+  .lead {
+    max-width: 40ch;
+    font-size: var(--t-small);
+  }
+  .node {
+    max-width: 8.5rem;
+  }
+  /* On a phone the lanes carry names only; the duty lives in the caption below. */
+  .node[data-kind] .nodeDuty,
+  .node[data-kind="merge"] .stats {
+    display: none;
+  }
+  .node[data-kind="merge"] {
+    display: none;
+  }
+  .nodeName {
+    font-size: 1.05rem;
+  }
+  .nodeMono {
+    font-size: var(--t-label);
+  }
+  .node[data-kind="gate"] .nodeName,
+  .node[data-kind="saga"] .nodeName {
+    font-size: 0.82rem;
+  }
+  .node[data-kind="lane"] {
+    max-width: 8.25rem;
+  }
+
+  .captions {
+    display: block;
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: clamp(5.25rem, 13svh, 7rem);
+    height: 8.5rem;
+  }
+  .caption {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity var(--d-base) var(--ease-out),
+      transform var(--d-base) var(--ease-out);
+    text-shadow: 0 0 14px var(--bg);
+  }
+  .caption[data-current] {
+    opacity: 1;
+    transform: none;
+  }
+  .caption .nodeDuty {
+    display: block;
+    max-width: 38ch;
+  }
+  .hint {
+    display: none;
+  }
+}
+
+/* Portrait phones: the pipeline runs top to bottom (see howVertical in the layout, which budgets
+   every slot below, so these rules only style and align). */
+.stage[data-vertical] .title {
+  line-height: 0.92;
+}
+
+.stage[data-vertical] .node {
+  max-width: none;
+  line-height: 1.2;
+}
+.stage[data-vertical] .node[data-place="right"] {
+  --ty: -50%;
+}
+.stage[data-vertical] .node[data-place="center"] {
+  --ty: -50%;
+  --tx: -50%;
+}
+.stage[data-vertical] .node[data-place="leftTop"] {
+  --tx: -100%;
+  display: block;
+  text-align: right;
+}
+
+/* Lane names are written down their lane, in the direction the work flows. */
+.stage[data-vertical] .node[data-place="along"] {
+  width: 14px;
+  writing-mode: vertical-rl;
+}
+.stage[data-vertical] .node[data-kind="lane"] .nodeMono {
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* The Hemogram chip sits on its band, opaque so the lanes never strike through it. */
+.stage[data-vertical] .node[data-kind="claims"] {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  height: 22px;
+  padding: 3px 10px 0;
+  white-space: nowrap;
+  background: var(--bg);
+  border: 1px solid color-mix(in oklab, var(--c-lavender) 45%, transparent);
+  border-radius: 999px;
+  text-shadow: none;
+}
+.stage[data-vertical] .node[data-kind="claims"] .nodeName {
+  font-size: 0.75rem;
+}
+
+.stage[data-vertical] .node[data-kind="merge"] {
+  display: block;
+}
+.stage[data-vertical] .node[data-kind="merge"] .nodeVerb {
+  display: none;
+}
+
+.stage[data-vertical] .band {
+  width: auto;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--c-lavender) 10%,
+    var(--c-lavender) 90%,
+    transparent
+  );
+  transform-origin: left;
+  transform: scaleX(var(--draw));
+  opacity: calc(var(--draw) * 0.6);
+}
+
+/* Gate ticks flank the pinch left and right. */
+.stage[data-vertical] .gateMark::before,
+.stage[data-vertical] .gateMark::after {
+  top: -1px;
+  bottom: auto;
+  width: 20px;
+  height: 2px;
+  transform: scaleX(var(--seen));
+}
+.stage[data-vertical] .gateMark::before {
+  left: auto;
+  right: 14px;
+  transform-origin: right;
+}
+.stage[data-vertical] .gateMark::after {
+  left: 14px;
+  transform-origin: left;
+}
+
+/* The caption's name and verb share a row: the slot below the diagram is small. */
+.stage[data-vertical] .caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  column-gap: var(--s-3);
+}
+.stage[data-vertical] .caption .nodeDuty {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+/* Wide but short screens: no pin, just the steps in order. The threads run down the gutter. */
+.list {
+  position: relative;
+  z-index: 1;
+  padding: calc(var(--nav-h, 72px) + var(--s-6)) var(--gutter) var(--s-8);
+  padding-left: calc(var(--gutter) + var(--s-3));
+}
+
+.listStage {
+  display: grid;
+  gap: var(--s-5);
+  max-width: var(--measure);
+}
+
+.listLead {
+  margin: 0;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.steps {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps > li {
+  display: grid;
+  gap: 2px;
+}
+
+.steps > li[data-kind="heimdall"] .nodeName {
+  color: var(--c-ember);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption {
+    transition: none;
+  }
+}

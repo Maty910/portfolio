@@ -303,7 +303,7 @@ pnpm add -D vite-bundle-visualizer
 
 # Lighthouse CI
 npm install -g @lhci/cli
-lhci autorun --config=lighthouserc.js
+lhci autorun --config=lighthouserc.cjs
 ```
 
 ---

@@ -1,0 +1,242 @@
+.bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 20;
+  height: var(--nav-h, 72px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  padding: 0 var(--gutter);
+}
+
+/*
+ * A scrim, not a bar: content scrolls under the transparent nav everywhere. Giant display headings
+ * (cream, 8rem) pass right under the links, so the scrim stays nearly opaque over the whole nav
+ * height and only fades out below it: the links always sit on ink, the fade sits on nothing. No
+ * backdrop-filter (a blur over the WebGL canvas would cost a full-width pass every frame). Hidden
+ * at the very top (the hero field is the first thing seen) and eased in over the first screen.
+ */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(var(--scrim-fade) * -1);
+  z-index: -1;
+  --scrim-fade: 40px;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.13 0.02 290 / 0.97),
+    oklch(0.13 0.02 290 / 0.94) calc(100% - var(--scrim-fade)),
+    oklch(0.13 0.02 290 / 0.55) calc(100% - var(--scrim-fade) * 0.5),
+    oklch(0.13 0.02 290 / 0)
+  );
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .bar::before {
+    opacity: 0;
+    animation: scrim linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 240px;
+  }
+}
+
+@keyframes scrim {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.brand img {
+  display: block;
+  width: 34px;
+  height: auto;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.brand:focus-visible,
+.links a:focus-visible,
+.lang:focus-visible,
+.menu:focus-visible,
+.sheet a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: var(--r-1);
+}
+
+.links {
+  display: none;
+  margin-left: auto;
+}
+
+.links ul,
+.sheet ul {
+  display: flex;
+  gap: var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg-2);
+  transition: color var(--d-fast) var(--ease-out);
+}
+
+/* A thread under the current section: draws from the left. */
+.links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 1px;
+  background: var(--c-lavender);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.links a[aria-current="location"] {
+  color: var(--fg);
+}
+.links a[aria-current="location"]::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover {
+    color: var(--fg);
+  }
+  .links a:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+
+.lang,
+.menu {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--s-3);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--d-base) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
+}
+
+.lang:active,
+.menu:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lang:hover,
+  .menu:hover {
+    border-color: var(--line-strong);
+  }
+}
+
+/* Full height and opaque: nothing of the page shows through, and an outside tap lands on it. */
+.sheet {
+  position: fixed;
+  inset: var(--nav-h, 72px) 0 0 0;
+  padding: var(--s-5) var(--gutter) max(var(--s-7), env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-ink-0);
+}
+
+/* The bar itself turns solid while the menu is open (the scrim is clear at the very top). */
+@media (max-width: 899px) {
+  .bar:has(.sheet:not([hidden])) {
+    background: var(--c-ink-0);
+  }
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheet ul {
+  flex-direction: column;
+  gap: 0;
+}
+
+.sheet a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg);
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .links {
+    display: block;
+  }
+  .tools {
+    margin-left: 0;
+  }
+  .menu,
+  .sheet {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a::after,
+  .brand img,
+  .lang,
+  .menu {
+    transition: none;
+  }
+}

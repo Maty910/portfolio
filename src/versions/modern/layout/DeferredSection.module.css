@@ -1,0 +1,54 @@
+/*
+ * Placeholders for the lazy sections. Heights are the measured heights of the real sections (es/en,
+ * 1440x900, 768x1024, 390x844), so the page keeps its length and nothing below the reader moves
+ * when a section replaces its placeholder. `contain: strict`-like isolation keeps them free to lay out.
+ */
+.holder {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  contain: layout paint style;
+  min-height: 100svh;
+}
+
+.holder[data-lazy="projects"] {
+  min-height: 602svh;
+}
+
+.holder[data-lazy="experience"] {
+  min-height: 2670px;
+}
+
+.holder[data-lazy="skills"] {
+  min-height: 2900px;
+}
+
+.holder[data-lazy="contact"] {
+  min-height: 175svh;
+}
+
+.holder[data-lazy="finale"] {
+  min-height: 100svh;
+}
+
+@media (max-width: 699px) {
+  .holder[data-lazy="projects"] {
+    min-height: 668svh;
+  }
+
+  .holder[data-lazy="skills"] {
+    min-height: 3700px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .holder[data-lazy="skills"] {
+    min-height: 3080px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .holder[data-lazy="projects"] {
+    min-height: 589svh;
+  }
+}

@@ -1,0 +1,164 @@
+/*
+ * Global rules that only apply while the modern version is mounted (html[data-hilos]).
+ * They theme things outside our React root: the page background and the global version pill.
+ */
+html[data-hilos] {
+  background: oklch(0.13 0.02 290);
+  color-scheme: dark;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hilos] {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The version pill, restyled as a knot on the thread: bead + mono label. */
+html[data-hilos] a[data-version-switch] {
+  gap: 0.7em;
+  padding: 0 18px 0 14px;
+  font-family: "Martian Mono HILOS", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: none;
+}
+
+html[data-hilos] a[data-version-switch]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: oklch(0.65 0.22 293);
+  box-shadow: 0 0 0 3px oklch(0.541 0.247 293 / 0.28);
+}
+
+/*
+ * The pill never sits on content or a CTA: while the reader scrolls down (and after a short rest)
+ * it slides out of the way; it is back at the top, at the end of the page, on any upward scroll
+ * and for keyboard focus. State comes from layout/useVersionPillVisibility.ts.
+ */
+html[data-hilos] a[data-version-switch] {
+  transition:
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease-out,
+    background-color 160ms ease-out;
+}
+
+html[data-hilos][data-pill="away"] a[data-version-switch]:not(:focus-visible) {
+  transform: translateY(calc(100% + 28px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-hilos] a[data-version-switch] {
+    transition: opacity 120ms linear;
+  }
+  html[data-hilos][data-pill="away"] a[data-version-switch]:not(:focus-visible) {
+    transform: none;
+  }
+}
+
+/* Phones: a compact pill, still a 44px target, tucked into the corner. */
+@media (max-width: 759px) {
+  html[data-hilos] a[data-version-switch] {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 0.55em;
+    padding: 0 14px 0 12px;
+    font-size: 10.5px;
+  }
+}
+
+/* Short viewports: the pill shrinks and tucks closer to the corner so it never sits on the hero's
+   last line (availability / CTAs). It looks 36px tall but its hit area stays over 44px. */
+@media (max-height: 680px) {
+  html[data-hilos] a[data-version-switch] {
+    min-height: 36px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 0 14px 0 12px;
+  }
+  html[data-hilos] a[data-version-switch]::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
+/* Tiny or short screens have no free corner: the pill moves up into the nav's empty middle. */
+@media (max-height: 600px) and (max-width: 899px), (max-width: 340px) {
+  html[data-hilos] a[data-version-switch] {
+    top: max(18px, env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+  html[data-hilos][data-pill="away"] a[data-version-switch]:not(:focus-visible) {
+    transform: translateY(calc(-100% - 28px));
+  }
+}
+
+/* Too narrow for the label next to the nav buttons: the bead and the year (the link keeps its
+   full accessible name). */
+@media (max-width: 340px) {
+  html[data-hilos] a[data-version-switch] {
+    left: calc(50% - 24px);
+    gap: 6px;
+    min-height: 44px;
+    font-size: 0;
+  }
+  html[data-hilos] a[data-version-switch]::after {
+    content: "2026" / "";
+    position: static;
+    font-size: 10.5px;
+  }
+}
+
+/* The menu is a full-height sheet: hold the page still behind it and put the pill away. */
+@media (max-width: 899px) {
+  html[data-hilos]:has(#hilos-index:not([hidden])) {
+    overflow: hidden;
+  }
+  html[data-hilos]:has(#hilos-index:not([hidden])) a[data-version-switch] {
+    visibility: hidden;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-hilos] a[data-version-switch]:hover {
+    border-color: oklch(0.78 0.12 290);
+    transform: none;
+  }
+}
+
+/*
+ * The classic version ships GLOBAL rules (body { height: 100%; overflow-x: hidden } and
+ * #root { display: flex; height: 100% }) and its CSS chunk stays in the document after a
+ * 2026 -> 2027 switch. Left alone, `body` becomes the scroll container: window.scrollY stays 0,
+ * sticky stages never stick and the threads stop following the page. Neutralise them here.
+ */
+html[data-hilos] body {
+  margin: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  position: static;
+  overflow: visible;
+  background: transparent;
+  transition: none;
+}
+
+html[data-hilos] #root {
+  display: block;
+  width: auto;
+  height: auto;
+}
+
+.hilos *,
+.hilos *::before,
+.hilos *::after {
+  box-sizing: border-box;
+}

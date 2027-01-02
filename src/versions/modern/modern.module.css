@@ -1,0 +1,31 @@
+.root {
+  --nav-h: 72px;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+.root :focus-visible {
+  outline-color: var(--focus);
+}
+
+.skip {
+  position: fixed;
+  top: var(--s-3);
+  left: var(--s-3);
+  z-index: 100;
+  padding: var(--s-3) var(--s-4);
+  background: var(--c-violet);
+  color: var(--c-cream);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+}

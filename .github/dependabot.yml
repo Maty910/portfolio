@@ -32,9 +32,6 @@ updates:
         patterns:
           - "typescript"
           - "@types/*"
-      eslint:
-        patterns:
-          - "eslint*"
       tailwind:
         patterns:
           - "tailwind*"

@@ -1,0 +1,715 @@
+/*
+ * Experience: a braid hangs in the left margin (WebGL, see engine/layouts/experience.ts). Time runs
+ * down the page, the present is at the top. Each job is a strand that peels out of the rope beside
+ * its own card and ties off in a knot at the card's "since" row.
+ *
+ * Columns (kept in sync with `railGeometry` in the layout; the section also measures them):
+ *   [ rail: the rope ][ peel: where a strand hangs next to its card ][ content ]
+ * Nothing here animates per frame: the scroll-linked bits are CSS view timelines that finish as
+ * soon as the element is fully in view, and fall back to the composed final state.
+ */
+.experience {
+  --rail: clamp(64px, 6vw, 112px);
+  --peel-w: 88px;
+  --peel-off: calc(var(--peel-w) / 2);
+  /* Month width of the duration bars. */
+  --pm: 6px;
+  --tone: var(--c-violet-hi);
+  position: relative;
+  z-index: 1;
+  padding: var(--s-9) var(--gutter) var(--s-9);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--rail) var(--peel-w) minmax(0, 1fr);
+}
+
+/* Zero-size anchors the section measures to find the rope axis and the peel column. */
+.railMark,
+.peelMark {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.railMark {
+  left: calc(var(--gutter) + var(--rail) / 2);
+}
+.peelMark {
+  left: calc(var(--gutter) + var(--rail) + var(--peel-w) / 2);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- head ---- */
+.headBody {
+  grid-column: -2 / -1;
+  display: grid;
+  gap: var(--s-4);
+}
+
+.lead {
+  margin: 0;
+  max-width: 38ch;
+  font-size: var(--t-lead);
+  line-height: 1.3;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* ---- now: the knot where the live strands are one ---- */
+.nowRow {
+  position: relative;
+  align-items: center;
+  margin-top: var(--s-7);
+  min-height: 3rem;
+}
+
+.nowBead {
+  position: absolute;
+  left: calc(var(--rail) / 2);
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 50%;
+  background: var(--c-cream);
+  box-shadow:
+    0 0 0 4px oklch(0.98 0.023 98 / 0.16),
+    0 0 26px 4px oklch(0.541 0.247 293 / 0.7);
+}
+.nowBead::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--c-cream);
+  opacity: 0;
+}
+
+.nowText {
+  grid-column: -2 / -1;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+
+.nowWord {
+  font-family: var(--font-display);
+  font-size: var(--t-lead);
+  font-weight: 700;
+  font-stretch: 110%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.nowRunning {
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.nowJobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-4);
+}
+
+.nowJob {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--c-lavender);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+.nowJob:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- jobs ---- */
+.jobs {
+  display: grid;
+  gap: var(--s-9);
+  margin: var(--s-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.item:nth-child(1) {
+  --tone: var(--c-violet-hi);
+}
+.item:nth-child(2) {
+  --tone: var(--c-lavender);
+}
+.item:nth-child(3) {
+  --tone: var(--c-indigo);
+}
+
+.job {
+  grid-column: -2 / -1;
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+  max-width: 58rem;
+  scroll-margin-top: calc(var(--nav-h, 72px) + var(--s-6));
+}
+
+.company {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 1.1rem + 3.9vw, 4.6rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--fg);
+}
+
+.companyLink {
+  display: inline-block; /* scale needs a box */
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 0.05em no-repeat;
+}
+.companyLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 6px;
+  background-size: 100% 0.05em;
+}
+/* The company name is a link and a heading: on touch it must still be a 44px target. */
+@media (pointer: coarse) {
+  .companyLink {
+    min-height: 44px;
+  }
+}
+
+.role {
+  margin: calc(var(--s-2) * -1) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--t-lead);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--fg);
+}
+
+/* Dates ride on a small measured thread: one tick per month, so a job's length is visible. */
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  margin: var(--s-2) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The year ruler needs air above the thread it measures. */
+.when:has(.year) {
+  margin-top: var(--s-5);
+}
+
+.date {
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.duration {
+  margin-left: var(--s-2);
+  color: var(--c-lavender);
+  white-space: nowrap;
+}
+.duration::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: var(--s-3);
+  vertical-align: middle;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.span {
+  position: relative;
+  flex: none;
+  width: calc(var(--months) * var(--pm));
+  height: 1.25rem;
+  margin-inline: var(--s-2);
+}
+/* The thread and its month ticks. */
+.span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background:
+    linear-gradient(90deg, var(--tone), var(--c-cream)) 0 50% / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px var(--pm)) 0 50% /
+      100% 9px no-repeat;
+  border-radius: 1px;
+}
+/* The start: a small ring. */
+.span::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  background: var(--c-ink-0);
+}
+/* The present end: a hot cream bead when the job is running, a clean tick when it ended. */
+.end {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--c-cream);
+  box-shadow: 0 0 14px 1px oklch(0.98 0.023 98 / 0.55);
+}
+.end::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--c-cream);
+  opacity: 0;
+}
+.span[data-live="false"] .end {
+  right: -2px;
+  width: 4px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 1px;
+  background: var(--tone);
+  box-shadow: none;
+}
+.span[data-live="false"] .end::after {
+  display: none;
+}
+
+.year {
+  position: absolute;
+  right: calc(var(--o) * var(--pm));
+  bottom: calc(50% + 5px);
+  padding-right: 0;
+  font-size: var(--t-label);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--fg-3);
+  transform: translateX(50%);
+}
+.year::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  width: 1px;
+  height: 7px;
+  background: var(--line-strong);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+/* A bead before EVERY item: it stays tidy when the row wraps (no stray separator at a line start). */
+.facts li::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: var(--s-2);
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--c-lavender);
+}
+
+.summary {
+  margin: 0;
+  max-width: var(--measure);
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.highlights {
+  display: grid;
+  gap: var(--s-3);
+  max-width: var(--measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each highlight is a stitch: a short thread of the job's tone. */
+.highlight {
+  position: relative;
+  padding-left: 1.9rem;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.highlight::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.78em;
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tone);
+  transform-origin: 0 50%;
+}
+
+/* The promotion: the thread itself changes here, so the row gets a knot and a bigger voice. */
+.promo {
+  position: relative;
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) 0 var(--s-3) 1.9rem;
+}
+.promo::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--s-3) + 0.42em);
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--c-cream);
+  border-radius: 50%;
+  background: var(--c-ink-0);
+  box-shadow: 0 0 22px 2px oklch(0.78 0.12 290 / 0.55);
+}
+.promo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--s-3) + 0.42em);
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--c-cream);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.promoLead {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t-lead);
+  font-weight: 600;
+  font-stretch: 106%;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.promoRest {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.more {
+  max-width: var(--measure);
+}
+.moreSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-lavender);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.moreSummary::-webkit-details-marker {
+  display: none;
+}
+.moreSummary::before {
+  content: "";
+  width: 1.1rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.moreOpen,
+.more[open] .moreClosed {
+  display: none;
+}
+.more[open] .moreOpen {
+  display: inline;
+}
+.moreSummary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.more[open] > .highlights {
+  margin-top: var(--s-2);
+}
+
+.tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tech li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+/* The row the strand's knot sits beside. Its ring is the DOM anchor of that knot. */
+.since {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin: var(--s-2) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.since::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--peel-off) * -1 - 6px);
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  background: var(--c-ink-0);
+  box-shadow: 0 0 18px 1px var(--tone);
+}
+
+/* ---- phones: the rope hugs the margin, strands peel only a little ---- */
+@media (max-width: 759px) {
+  .experience {
+    --rail: 0px;
+    --peel-w: 0px;
+    --peel-off: 16px;
+    --pm: 4px;
+    padding-block: var(--s-8);
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 26px;
+  }
+  .railMark {
+    left: calc(var(--gutter) - 4px);
+  }
+  .peelMark {
+    left: calc(var(--gutter) + 10px);
+  }
+  .nowBead {
+    left: -4px;
+  }
+  .jobs {
+    gap: var(--s-8);
+  }
+  .company {
+    font-size: clamp(1.9rem, 1.2rem + 4.6vw, 2.6rem);
+  }
+}
+
+/* ---- press feedback (never on keyboard activation) ---- */
+.nowJob,
+.moreSummary,
+.companyLink {
+  transition: scale var(--d-fast) var(--ease-out);
+}
+.nowJob:active:not(:focus-visible),
+.moreSummary:active:not(:focus-visible),
+.companyLink:active:not(:focus-visible) {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nowJob,
+  .moreSummary,
+  .companyLink {
+    transition: none;
+  }
+  .nowJob:active:not(:focus-visible),
+  .moreSummary:active:not(:focus-visible),
+  .companyLink:active:not(:focus-visible) {
+    scale: none;
+  }
+}
+
+/* ---- fine pointers only ---- */
+@media (hover: hover) and (pointer: fine) {
+  .companyLink {
+    transition:
+      background-size var(--d-base) var(--ease-out),
+      scale var(--d-fast) var(--ease-out);
+  }
+  .companyLink:hover {
+    background-size: 100% 0.05em;
+  }
+  .highlight::before {
+    transition: scale var(--d-base) var(--ease-out);
+  }
+  .highlight:hover::before {
+    scale: 1.35 1;
+  }
+  .nowJob:hover {
+    color: var(--fg);
+  }
+  .moreSummary:hover {
+    color: var(--fg);
+  }
+}
+
+/* ---- motion: ambient pulse + scroll-linked reveals, all compositor properties ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .nowBead::after {
+    animation: ping 2.6s var(--ease-out) infinite;
+  }
+  .promo::after {
+    animation: ping 2.6s var(--ease-out) 0.6s infinite;
+  }
+  .end::after {
+    animation: ping 2.6s var(--ease-out) infinite;
+  }
+
+  @keyframes ping {
+    0% {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(3);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Every reveal runs from "entering" to "fully in view" of ITS OWN box, so nothing can be
+       caught half-drawn once it is on screen. */
+    .company {
+      animation: pull linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .span::before,
+    .highlight::before,
+    .moreSummary::before {
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .span::after,
+    .end {
+      animation-name: pop;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 30% entry 100%;
+    }
+    .promo::before {
+      animation: knot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .since::before {
+      animation: knot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+
+  @keyframes pull {
+    from {
+      transform: translateX(-0.4em);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes draw {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes knot {
+    0% {
+      transform: scale(0.2);
+    }
+    70% {
+      transform: scale(1.35);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}

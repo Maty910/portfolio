@@ -1,0 +1,190 @@
+/* A thread orb: no box, no fill, only strands over the page. `--w` (0 loose .. 1 wound) comes from
+   the list item; unwound, the layers sit apart, turned and dim, and the wind pulls them together. */
+.orb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+/* Paint containment bounds what the compositor has to assume the moving layers can cover. Without it
+   the text painted after an orb is promoted to layers of its own, each the size of a project, which
+   software compositing then blends every frame. Wider than the orb so the loose layers never clip:
+   -20% a side, and `.box` takes it back (20 / 140). */
+.bounds {
+  position: absolute;
+  inset: -20%;
+  contain: paint;
+}
+
+.box {
+  position: absolute;
+  inset: 14.2857%;
+}
+
+.wind,
+.plane {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* Sized and placed per layer (see `layerReach`), always centred, so it turns around the orb. */
+.layer {
+  position: absolute;
+  display: block;
+}
+
+.wind {
+  opacity: calc(0.28 + 0.72 * var(--w, 1));
+  transform: rotate(calc((1 - var(--w, 1)) * var(--turn)))
+    scale(calc(1 + (1 - var(--w, 1)) * var(--spread)));
+}
+
+.plane {
+  transform: rotateZ(var(--tz)) rotateX(var(--tx));
+}
+
+.layer {
+  overflow: visible;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+}
+
+.orb[data-live] .layer {
+  animation-play-state: running;
+}
+
+/* An open project makes the page behind inert and faded: its orbs stop, the dialog's keeps going. */
+:global([inert]) .orb[data-live] .layer {
+  animation-play-state: paused;
+}
+
+.layer[data-motion="spin"] {
+  animation-name: spin;
+}
+.layer[data-motion="tick"] {
+  animation-name: tick;
+  animation-timing-function: var(--ease-in-out);
+}
+.layer[data-motion="flip"] {
+  animation-name: flip;
+}
+.layer[data-motion="talk"] {
+  animation-name: talk;
+  animation-timing-function: var(--ease-in-out);
+}
+.layer[data-motion="echo"] {
+  animation-name: echo;
+  animation-timing-function: var(--ease-out);
+}
+
+.strand {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strand[data-tone="0"] {
+  stroke: var(--c-violet-hi);
+}
+.strand[data-tone="1"] {
+  stroke: var(--c-lavender);
+}
+.strand[data-tone="2"] {
+  stroke: var(--c-cream);
+}
+.strand[data-tone="3"] {
+  stroke: var(--c-indigo);
+}
+
+.bead[data-tone="0"] {
+  fill: var(--c-violet-hi);
+}
+.bead[data-tone="1"] {
+  fill: var(--c-lavender);
+}
+.bead[data-tone="2"] {
+  fill: var(--c-cream);
+}
+.bead[data-tone="3"] {
+  fill: var(--c-indigo);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A combination lock: turn, catch, turn back a little, catch. */
+@keyframes tick {
+  0%,
+  8% {
+    transform: rotate(0deg);
+  }
+  28%,
+  40% {
+    transform: rotate(110deg);
+  }
+  55%,
+  64% {
+    transform: rotate(60deg);
+  }
+  92%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes flip {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* Uneven beats, like someone speaking. */
+@keyframes talk {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.09);
+  }
+  27% {
+    transform: scale(0.97);
+  }
+  46% {
+    transform: scale(1.05);
+  }
+  61% {
+    transform: scale(0.99);
+  }
+  74% {
+    transform: scale(1.11);
+  }
+}
+
+@keyframes echo {
+  from {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Same specificity as the `[data-motion]` rules above, or they would win. */
+  .orb .layer {
+    animation-name: none;
+  }
+  /* A ripple frozen mid-way reads as one more ring; let the static orb keep just the outermost. */
+  .layer[data-motion="echo"] {
+    opacity: 0.35;
+  }
+}

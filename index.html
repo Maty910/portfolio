@@ -6,11 +6,11 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
     <!-- Primary Meta Tags -->
-    <title>Matías Chacón | Desarrollador Web Full Stack | React & Node.js</title>
-    <meta name="title" content="Matías Chacón | Desarrollador Web Full Stack | React & Node.js" />
+    <title>Matías Chacón | Full Stack Developer</title>
+    <meta name="title" content="Matías Chacón | Full Stack Developer" />
     <meta
       name="description"
-      content="Desarrollador Full Stack especializado en React, Node.js y TypeScript. Creando experiencias web modernas y escalables. Explorá mi portafolio de proyectos."
+      content="Full Stack developer building modern, scalable web experiences with React, Node.js and TypeScript. Explore my portfolio and how I work."
     />
     <meta
       name="keywords"
@@ -21,6 +21,41 @@
     <meta name="language" content="Spanish" />
     <meta name="revisit-after" content="7 days" />
     <meta name="format-detection" content="telephone=no" />
+
+    <!--
+      Critical first paint. The version is resolved here (same precedence as
+      features/version-switch/resolveVersion: /v/<version> > ?v= > stored > default 2027) so the 2027
+      page is dark from the very first frame, before any JS chunk and before the Suspense fallback.
+      /v/2026 gets no override, so the classic version never flashes a wrong colour.
+    -->
+    <style>
+      html[data-site-version="2027"] {
+        background: #0a0910;
+        background: oklch(0.13 0.02 290);
+        color-scheme: dark;
+        --vs-fallback-bg: oklch(0.13 0.02 290);
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var ok = function (v) {
+            return v === "2026" || v === "2027";
+          };
+          var m = /^\/v\/([^/]+)\/?$/.exec(location.pathname);
+          var v = m && m[1];
+          if (!ok(v)) v = new URLSearchParams(location.search).get("v");
+          if (!ok(v)) {
+            try {
+              v = localStorage.getItem("mchacon:site-version");
+            } catch (e) {
+              v = null;
+            }
+          }
+          document.documentElement.dataset.siteVersion = ok(v) ? v : "2027";
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Canonical URL -->
     <link rel="canonical" href="https://mchacon.dev/" />
@@ -40,10 +75,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mchacon.dev/" />
     <meta property="og:site_name" content="Matías Chacón Portfolio" />
-    <meta property="og:title" content="Matías Chacón | Desarrollador Web Full Stack" />
+    <meta property="og:title" content="Matías Chacón | Full Stack Developer" />
     <meta
       property="og:description"
-      content="Transformando ideas en código. Desarrollador Full Stack especializado en React, Node.js y TypeScript. Mirá mis proyectos."
+      content="Full Stack developer building modern, scalable web experiences with React, Node.js and TypeScript."
     />
     <meta property="og:image" content="https://mchacon.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -55,22 +90,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:domain" content="mchacon.dev" />
     <meta name="twitter:url" content="https://mchacon.dev/" />
-    <meta name="twitter:title" content="Matías Chacón | Desarrollador Web Full Stack" />
+    <meta name="twitter:title" content="Matías Chacón | Full Stack Developer" />
     <meta
       name="twitter:description"
-      content="Desarrollador Full Stack especializado en React, Node.js y TypeScript. Explorá mi portafolio de proyectos."
+      content="Full Stack developer building modern, scalable web experiences with React, Node.js and TypeScript."
     />
     <meta name="twitter:image" content="https://mchacon.dev/og-image.png" />
     <meta name="twitter:image:alt" content="Matías Chacón Portfolio" />
-
-    <!-- DNS Prefetch & Preconnect for Performance -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- Preload Critical Resources -->
-    <link rel="modulepreload" href="/src/main.tsx" />
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
