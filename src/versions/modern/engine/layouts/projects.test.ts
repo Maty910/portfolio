@@ -300,9 +300,23 @@ describe("detail fork", () => {
     }
   });
 
-  it("compact detail ignores measured rows and keeps the fork in the top zone", () => {
-    const d = detailGeometry(PHONE, { rows: [700, 800, 900], railX: 10 });
-    expect(d.rows[2]).toBeLessThan(PHONE.h * 0.4);
+  it("on phones each lane leaves the rail beside its own measured section", () => {
+    // The second row is on screen, the first one already scrolled above it, the third below.
+    const d = detailGeometry(PHONE, { rows: [-200, 400, 1600], railX: 10 });
+    [-200, 400, 1600].forEach((row, lane) => {
+      const knots = detailKnots(d, lane);
+      expect(knots).toHaveLength(POINTS);
+      expect(knots[POINTS - 1].y).toBeCloseTo(row, 6);
+      expect(knots[0].x).toBe(10);
+      expect(knots[0].y).toBeLessThan(0);
+      for (let i = 1; i < POINTS; i += 1) {
+        expect(knots[i].y).toBeGreaterThanOrEqual(knots[i - 1].y - 1e-6);
+      }
+    });
+  });
+
+  it("on phones without anchors yet the fork waits near the top", () => {
+    expect(detailGeometry(PHONE, null).rows[2]).toBeLessThan(PHONE.h * 0.4);
   });
 });
 
