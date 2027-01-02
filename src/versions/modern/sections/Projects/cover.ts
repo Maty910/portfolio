@@ -45,9 +45,14 @@ export interface OrbLayer {
   readonly loose: readonly [number, number];
 }
 
+/** A layer plus the half side of the smallest centred square (view units) that holds its paint. */
+export interface SizedLayer extends OrbLayer {
+  readonly reach: number;
+}
+
 export interface OrbArt {
   readonly motif: OrbMotif;
-  readonly layers: readonly OrbLayer[];
+  readonly layers: readonly SizedLayer[];
 }
 
 /** FNV-1a, 32 bit. */
@@ -561,6 +566,40 @@ function sphere(rand: () => number): OrbLayer[] {
   ];
 }
 
+/**
+ * Each layer is its own compositor texture, blended every frame it is on screen, so its box is only
+ * as large as what it paints. Reads the commands this file writes: absolute `M C L`, and the two
+ * relative arcs of a disc. Control points make it err on the large side.
+ */
+export function layerReach(paths: readonly OrbPath[]): number {
+  let reach = 0;
+  const see = (x: number, y: number, pad: number): void => {
+    reach = Math.max(reach, Math.abs(x - C) + pad, Math.abs(y - C) + pad);
+  };
+  for (const path of paths) {
+    // Half the widest stroke: the glow pass is five times the strand.
+    const pad = path.fill ? 0 : (path.width * (path.glow ? 5 : 1)) / 2;
+    let x = 0;
+    let y = 0;
+    for (const [, command, body] of path.d.matchAll(/([MCLa])([^MCLaZ]*)/g)) {
+      const n = body.trim().split(/\s+/).map(Number);
+      if (command === "a") {
+        const [r, , , , , dx] = n;
+        see(x + dx / 2, y, r + pad);
+        x += dx;
+        continue;
+      }
+      for (let i = 0; i < n.length; i += 2) {
+        x = n[i];
+        y = n[i + 1];
+        see(x, y, pad);
+      }
+    }
+  }
+  // Room for antialiasing.
+  return Math.ceil(reach) + 2;
+}
+
 const MOTIFS: Readonly<Record<OrbMotif, (rand: () => number) => OrbLayer[]>> = {
   lens,
   agents,
@@ -578,5 +617,6 @@ const BY_SLUG: Readonly<Record<string, OrbMotif>> = {
 
 export function coverFor(slug: string): OrbArt {
   const motif = BY_SLUG[slug] ?? "sphere";
-  return { motif, layers: MOTIFS[motif](rng(hashSlug(slug))) };
+  const layers = MOTIFS[motif](rng(hashSlug(slug)));
+  return { motif, layers: layers.map((layer) => ({ ...layer, reach: layerReach(layer.paths) })) };
 }
