@@ -11,7 +11,7 @@ import {
   type ThreadLayout,
   type Viewport,
 } from "../threads/skeleton";
-import { heroLayout } from "./hero";
+import { buildHero } from "./hero";
 
 /**
  * Contact + finale.
@@ -251,7 +251,7 @@ export function createContactLayouts(source: () => KnotInputs): ContactLayouts {
     const loosen = smoothstep(0, 0.6, t);
     const settle = smoothstep(0.3, 0.95, t);
     const knot = knotLane(vp, a, { tie: 1, conv: 1 - loosen * 0.4, tension: 0, loosen });
-    const hero = heroLayout(0, vp);
+    const hero = buildHero(0, vp, null);
     return {
       // The single cable parts into the hero's arms and winds back into the vortex.
       lanes: hero.lanes.map((arm): Lane => {
