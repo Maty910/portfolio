@@ -1,9 +1,10 @@
-import type { MutableRefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import { getProfile } from "../../../../content/profile";
 import { useLanguage } from "../../../../features/i18n";
 import { ThreadLink } from "../../design-system/primitives";
 import { heroLayout } from "../../engine/layouts";
-import { useRuntime, useThreadSection } from "../../engine/hooks";
+import { heroStore } from "../../engine/layouts/hero";
+import { useInvalidate, useRuntime, useThreadSection } from "../../engine/hooks";
 import { strings } from "../../i18n";
 import { SKIP_INTRO_EVENT } from "../../engine/events";
 import styles from "./Hero.module.css";
@@ -20,10 +21,45 @@ export function Hero({ nameLines }: HeroProps) {
   const { intro } = useRuntime();
   const sectionRef = useThreadSection({ id: "top", layout: heroLayout, progress: "exit" });
   const words = profile.name.split(" ");
+  const section = useRef<HTMLElement | null>(null);
+  const setSection = useCallback(
+    (node: HTMLElement | null) => {
+      section.current = node;
+      sectionRef(node);
+    },
+    [sectionRef]
+  );
+  const invalidate = useInvalidate();
+
+  // Where the name sits, so short phones can dim the threads behind it (see `heroShade`).
+  useLayoutEffect(() => {
+    const el = section.current;
+    if (!el) return undefined;
+    const measure = (): void => {
+      const lines = nameLines.current.map((line) => line.getBoundingClientRect());
+      if (lines.length === 0) return;
+      const base = el.getBoundingClientRect().top;
+      heroStore.name = {
+        left: Math.min(...lines.map((r) => r.left)),
+        top: Math.min(...lines.map((r) => r.top)) - base,
+        right: Math.max(...lines.map((r) => r.right)),
+        bottom: Math.max(...lines.map((r) => r.bottom)) - base,
+      };
+      invalidate();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    void document.fonts?.ready.then(measure);
+    return () => {
+      ro.disconnect();
+      heroStore.name = null;
+    };
+  }, [nameLines, invalidate, lang]);
   const playing = intro === "pending" || intro === "playing";
 
   return (
-    <section id="top" ref={sectionRef} className={styles.hero} data-intro={intro}>
+    <section id="top" ref={setSection} className={styles.hero} data-intro={intro}>
       <div className={styles.inner}>
         <h1 className={styles.name}>
           {words.map((word, i) => (
