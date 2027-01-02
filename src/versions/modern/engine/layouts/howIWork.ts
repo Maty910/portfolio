@@ -366,7 +366,8 @@ export function howVerticalAnchors(vp: Viewport): HowVerticalAnchors {
       y: g.forkB + 2,
       t: at(g.forkB) + 0.01,
     })),
-    odin: { x: g.cx + 14, y: g.y0 + 8, t: 0 },
+    // Before the start: the first name is already there when the section pins, not an empty stage.
+    odin: { x: g.cx + 14, y: g.y0 + 8, t: -0.1 },
     claims: {
       x: g.cx,
       y: g.claimsY,
