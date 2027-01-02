@@ -278,16 +278,21 @@
     height: 8.5rem;
   }
   .caption {
-    --in: clamp(0, calc((var(--t) - var(--from)) * 22), 1);
-    --out: clamp(0, calc((var(--to) - var(--t)) * 22), 1);
     position: absolute;
     inset: 0;
     display: grid;
     align-content: start;
     gap: 2px;
-    opacity: calc(var(--in) * var(--out));
-    transform: translateY(calc((1 - var(--in)) * 10px));
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity var(--d-base) var(--ease-out),
+      transform var(--d-base) var(--ease-out);
     text-shadow: 0 0 14px var(--bg);
+  }
+  .caption[data-current] {
+    opacity: 1;
+    transform: none;
   }
   .caption .nodeDuty {
     display: block;
@@ -438,4 +443,10 @@
 
 .steps > li[data-kind="heimdall"] .nodeName {
   color: var(--c-ember);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption {
+    transition: none;
+  }
 }
