@@ -19,6 +19,7 @@ import { progressOf } from "../../engine/scene";
 import { useViewport } from "../../engine/viewport";
 import { strings } from "../../i18n";
 import { BUILD_BRANCH, getCommitCount } from "../../lib/buildInfo";
+import { nearestBeat } from "./captions";
 import { HEIMDALL, LANES, MERGE, ODIN, SAGA, THOR } from "./data";
 import styles from "./HowIWork.module.css";
 
@@ -305,8 +306,8 @@ interface CaptionSpec {
   readonly title: string;
   readonly verb: string;
   readonly duty: string;
+  /** Scrub time at which this beat starts; it lasts until the next one does. */
   readonly from: number;
-  readonly to: number;
 }
 
 function VerticalDiagram({
@@ -399,32 +400,41 @@ interface CaptionsProps {
 
 function Captions({ lang, top, height }: CaptionsProps) {
   const caps: CaptionSpec[] = [
-    // The first one starts before 0, so it is fully there when the section pins.
-    { id: "odin", title: "Odin", ...ODIN[lang], from: -0.1, to: 0.26 },
-    { id: "thor", title: "Thor × 5", ...THOR[lang], from: 0.26, to: 0.5 },
+    { id: "odin", title: "Odin", ...ODIN[lang], from: 0 },
+    { id: "thor", title: "Thor × 5", ...THOR[lang], from: 0.26 },
     {
       id: "hemogram",
       title: "Hemogram",
       verb: "Claims",
       duty: strings[lang].how.claimsDuty,
       from: 0.5,
-      to: 0.66,
     },
-    { id: "heimdall", title: "Heimdall", ...HEIMDALL[lang], from: 0.66, to: 0.82 },
-    { id: "merge", title: "Saga", ...SAGA[lang], from: 0.82, to: 1.08 },
+    { id: "heimdall", title: "Heimdall", ...HEIMDALL[lang], from: 0.66 },
+    { id: "merge", title: "Saga", ...SAGA[lang], from: 0.82 },
   ];
+  // Exactly one caption is always current (the nearest beat), so no scroll position is blank; the
+  // stylesheet crossfades between them.
+  const box = useRef<HTMLDivElement>(null);
+  useFrame((frame) => {
+    const index = frame.sections.findIndex((s) => s.id === "how");
+    const current = nearestBeat(
+      caps.map((c) => c.from),
+      progressOf(frame.scene, index)
+    );
+    Array.from(box.current?.children ?? []).forEach((el, i) => {
+      el.toggleAttribute("data-current", i === current);
+    });
+  });
+
   return (
     <div
+      ref={box}
       className={styles.captions}
       style={top === undefined ? undefined : { top, height, bottom: "auto" }}
       aria-hidden="true"
     >
-      {caps.map((c) => (
-        <div
-          key={c.id}
-          className={styles.caption}
-          style={{ "--from": c.from, "--to": c.to } as CSSProperties}
-        >
+      {caps.map((c, i) => (
+        <div key={c.id} className={styles.caption} data-current={i === 0 ? "" : undefined}>
           <p className={styles.nodeName}>{c.title}</p>
           <p className={styles.nodeVerb}>{c.verb}</p>
           <p className={styles.nodeDuty}>{c.duty}</p>
