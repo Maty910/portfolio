@@ -372,6 +372,8 @@ export function listKnots(
 // ---------------------------------------------------------------------------------------------
 
 export interface DetailGeometry {
+  /** Phones: no shared fork, each lane turns off the rail at its own section. */
+  readonly split: boolean;
   readonly railX: number;
   readonly trunkY: number;
   readonly forkA: number;
@@ -391,8 +393,10 @@ export function detailGeometry(vp: Viewport, anchors: DetailAnchors | null): Det
   const fallbackRows: readonly [number, number, number] = compact
     ? [vp.h * 0.085, vp.h * 0.12, vp.h * 0.155]
     : [vp.h * 0.52, vp.h * 0.7, vp.h * 0.88];
-  const rows = !compact && anchors ? anchors.rows : fallbackRows;
+  const rows = anchors ? anchors.rows : fallbackRows;
   return {
+    // Phones stack the sections in one column: each lane leaves the rail beside its own section.
+    split: compact && anchors !== null,
     railX,
     trunkY: rows[1],
     forkA: compact ? vp.w * 0.12 : railX + CORNER + 24,
@@ -408,11 +412,14 @@ const V_KNOTS = 11;
 
 export function detailKnots(d: DetailGeometry, lane: number): Knot[] {
   const knots: Knot[] = [];
-  const cornerY = Math.max(d.trunkY - CORNER, 0);
+  const turnY = d.split ? d.rows[lane] : d.trunkY;
+  // Split lanes follow the scroll, so a row may be above the screen: the rail goes up with it.
+  const cornerY = d.split ? turnY - CORNER : Math.max(d.trunkY - CORNER, 0);
+  const top = d.split ? Math.min(-PAD, cornerY - PAD) : -PAD;
   for (let i = 0; i < V_KNOTS; i += 1) {
     knots.push({
       x: d.railX,
-      y: lerp(-PAD, cornerY, i / (V_KNOTS - 1)),
+      y: lerp(top, cornerY, i / (V_KNOTS - 1)),
       hw: d.hwTrunk,
       glow: 1.05,
     });
@@ -430,10 +437,10 @@ export function detailKnots(d: DetailGeometry, lane: number): Knot[] {
   const target = d.rows[lane];
   for (let i = 0; i < hCount; i += 1) {
     const x = lerp(x0, d.endX, i / (hCount - 1));
-    const spread = smoothstep(d.forkA, d.forkB, x);
+    const spread = d.split ? 1 : smoothstep(d.forkA, d.forkB, x);
     knots.push({
       x,
-      y: lerp(d.trunkY, target, spread),
+      y: lerp(turnY, target, spread),
       hw: lerp(d.hwTrunk, d.hwLane, spread),
       glow: lerp(1.1, 0.95 + lane * 0.05, spread),
     });
