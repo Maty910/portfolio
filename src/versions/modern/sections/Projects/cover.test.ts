@@ -4,6 +4,7 @@ import {
   coverFor,
   curvePath,
   hashSlug,
+  layerReach,
   ORB_RADIUS,
   ORB_SIZE,
   rng,
@@ -77,6 +78,30 @@ describe("coverFor", () => {
         expect(path.d).not.toMatch(/NaN|Infinity|undefined/);
         for (const [x, y] of points(path.d)) {
           expect(Math.hypot(x - centre, y - centre)).toBeLessThanOrEqual(ORB_RADIUS + 1);
+        }
+      }
+    }
+  });
+});
+
+describe("layerReach", () => {
+  const strand = { tone: 0, width: 2, alpha: 1 } as const;
+
+  it("covers the glow stroke and both arcs of a disc", () => {
+    expect(layerReach([{ ...strand, d: "M200 200L250 190" }])).toBe(53);
+    expect(layerReach([{ ...strand, glow: true, d: "M200 200L250 190" }])).toBe(57);
+    const disc = "M280 200a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z";
+    expect(layerReach([{ ...strand, fill: true, d: disc }])).toBe(102);
+  });
+
+  it("boxes every layer around its own paint, never short of it", () => {
+    for (const slug of [...COVERLESS, "something-else"]) {
+      for (const layer of coverFor(slug).layers) {
+        for (const path of layer.paths) {
+          for (const [x, y] of points(path.d)) {
+            const out = Math.max(Math.abs(x - ORB_SIZE / 2), Math.abs(y - ORB_SIZE / 2));
+            expect(layer.reach).toBeGreaterThan(out);
+          }
         }
       }
     }
