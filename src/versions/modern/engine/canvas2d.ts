@@ -36,22 +36,32 @@ export interface Canvas2dHandle {
 const MIN_INTERVAL = 1000 / 30;
 const STEPS = 44;
 const NODES = STEPS + 1;
+/**
+ * Segments per stroke of a lane with `detail` (the hero): its long spiral arms show corners and its
+ * glow steps read as blocks at `STEPS`.
+ */
+const DETAIL_STEPS = STEPS * 2;
 /** Segments per stroke of a `Lane.smooth` lane; also the stride of the point buffers. */
 const SMOOTH_STEPS = STEPS * 4;
 const STRIDE = SMOOTH_STEPS + 1;
 /** Upper bound of `Lane.detail`. */
 const MAX_DETAIL = 3;
 /** Knot glow is quantised to these levels (only for lanes that set `detail`). */
-const GLOW_LEVELS = [0.24, 0.5, 0.8, 1.1, 1.5] as const;
-const PLAIN_GLOW = 3;
+const GLOW_LEVELS = [0.24, 0.36, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.5] as const;
+const PLAIN_GLOW = 6;
 /** Px left between two strokes of different glow levels. */
 const JOINT_GAP = 1.6;
 
+/** The nearest level: halfway between two of them is where one hands over to the next. */
 const glowLevel = (glow: number): number => {
-  if (glow < 0.37) return 0;
-  if (glow < 0.65) return 1;
-  if (glow < 0.95) return 2;
-  return glow < 1.3 ? PLAIN_GLOW : 4;
+  let level = 0;
+  while (
+    level < GLOW_LEVELS.length - 1 &&
+    glow >= (GLOW_LEVELS[level] + GLOW_LEVELS[level + 1]) / 2
+  ) {
+    level += 1;
+  }
+  return level;
 };
 
 /** Below this energy the strings are at rest and the simulation sleeps (matches the GL path). */
@@ -149,7 +159,8 @@ export function mountCanvas2d(core: EngineCore, canvas: HTMLCanvasElement): Canv
     const slot = (i + 0.5 + offset) / count;
     const la = laneForSlot(a, slot);
     const lb = laneForSlot(b, slot);
-    const steps = la.smooth || lb.smooth ? SMOOTH_STEPS : STEPS;
+    const steps =
+      la.smooth || lb.smooth ? SMOOTH_STEPS : la.detail || lb.detail ? DETAIL_STEPS : STEPS;
     const at = k * STRIDE;
     pointSteps[k] = steps;
     for (let s = 0; s <= steps; s += 1) {
