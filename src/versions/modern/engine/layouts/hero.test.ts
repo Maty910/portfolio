@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { evalLane, makeLanePoint, POINTS } from "../threads/skeleton";
-import { HERO_ARMS, heroGeometry, heroLayout, heroShade } from "./hero";
+import { HERO_ARMS, heroGeometry, heroLayout, heroShade, heroStore } from "./hero";
+import { howVertical } from "./howIWork";
 
 const VIEWPORTS = [
   { w: 1440, h: 900 },
@@ -74,6 +75,49 @@ describe("hero vortex", () => {
             );
           }
         }
+      }
+    }
+  });
+
+  it("moves the eye right on squarer screens so it clears the name", () => {
+    expect(heroGeometry({ w: 1024, h: 768 }).cx).toBeGreaterThan(1024 * 0.9);
+    for (const vp of [
+      { w: 1440, h: 900 },
+      { w: 1280, h: 640 },
+      { w: 1920, h: 1080 },
+    ]) {
+      expect(heroGeometry(vp).cx).toBeCloseTo(vp.w * 0.8, 6);
+    }
+  });
+
+  it("dims behind the measured name on short phones only", () => {
+    const vp = { w: 360, h: 640 };
+    const name = { left: 20, top: 114, right: 306, bottom: 229 };
+    expect(heroShade(200, 150, vp)).toBeGreaterThan(0.9);
+    expect(heroShade(200, 150, vp, name)).toBeLessThan(0.3);
+    expect(heroShade(200, 70, vp, name)).toBeGreaterThan(0.9);
+    const tall = { w: 390, h: 844 };
+    expect(heroShade(200, 150, tall, name)).toBe(heroShade(200, 150, tall));
+    heroStore.name = name;
+    const dimmed = heroLayout(0, vp);
+    heroStore.name = null;
+    expect(dimmed).not.toEqual(heroLayout(0, vp));
+  });
+
+  it("unwinds into ordered, uncrossed strands over the trunk on portrait phones", () => {
+    const vp = { w: 390, h: 844 };
+    const { cx } = howVertical(vp);
+    const arms = heroLayout(1, vp).lanes;
+    const order = arms
+      .map((lane, arm) => ({ arm, x: lane.knots[0].x }))
+      .sort((a, b) => a.x - b.x)
+      .map((s) => s.arm);
+    for (let i = 0; i < POINTS; i += 1) {
+      for (let r = 0; r < HERO_ARMS; r += 1) {
+        const knot = arms[order[r]].knots[i];
+        expect(Math.abs(knot.x - cx)).toBeLessThan(20);
+        if (r > 0) expect(knot.x).toBeGreaterThan(arms[order[r - 1]].knots[i].x);
+        if (i > 0) expect(knot.y).toBeGreaterThan(arms[order[r]].knots[i - 1].y);
       }
     }
   });
