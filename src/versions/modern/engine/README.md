@@ -105,7 +105,8 @@ buildLane(a, b, at, { tone: TONES.ember, opacity: 0.6 });
 
 `detail` (optional, Canvas 2D only) is the number of strokes per thread (default 1). A lane that
 sets it also has its knot `glow` honoured by the fallback, which otherwise ignores glow. The hero
-uses it so that its shape and text shading read with the fallback's few threads.
+uses it so that its shape and text shading read with the fallback's few threads. Those lanes
+are also sampled twice as finely there, so long curves and glow steps do not read as blocks.
 
 `smooth` (optional) samples a lane more finely in both renderers, for tight curves such as the
 project loops around the orbs, which would otherwise read as polygons.
