@@ -399,7 +399,8 @@ interface CaptionsProps {
 
 function Captions({ lang, top, height }: CaptionsProps) {
   const caps: CaptionSpec[] = [
-    { id: "odin", title: "Odin", ...ODIN[lang], from: 0, to: 0.26 },
+    // The first one starts before 0, so it is fully there when the section pins.
+    { id: "odin", title: "Odin", ...ODIN[lang], from: -0.1, to: 0.26 },
     { id: "thor", title: "Thor × 5", ...THOR[lang], from: 0.26, to: 0.5 },
     {
       id: "hemogram",
