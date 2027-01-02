@@ -60,6 +60,9 @@ Pending:
 1. ~~Projects section heavier with `?gl=0`~~ (done 2027-01-01): the cost was Skia stroking long
    vertical threads in software (~20 ms/draw). `engine/threadRaster.ts` writes the pixels instead;
    Projects now p50 16.7 / p90 16.7 ms (was p90 33) in headless Chromium at 1440×900.
+   The thread orbs (2027-01-02) add ~6 ms/frame of software compositing: one texture per moving
+   layer. `Cover` keeps each layer cropped to its paint (`layerReach`) inside a `contain: paint`
+   box, which also stops the items being promoted to layers. p90 stays at 16.7, with little headroom.
 2. ~~Nav legibility~~ (done 2027-01-01): the scrim is ~95 % opaque over the whole nav height and
    fades out below it.
 3. ~~`dimPage` timers~~ (done): a new dim cancels pending fade-backs; `flushFadeBack` on unmount.
